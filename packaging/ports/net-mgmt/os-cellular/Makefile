@@ -1,6 +1,6 @@
 PORTNAME=       os-cellular
 PORTVERSION=    26.7.2
-PORTREVISION=   53
+PORTREVISION=   54
 CATEGORIES=     net-mgmt
 
 MAINTAINER=     support@ds.co.ug
@@ -84,6 +84,7 @@ post-extract:
 	${PATCH} -V none -d ${WRKSRC}/src -p1 < ${FILESDIR}/opncell-release-51.patch
 	${PATCH} -V none -d ${WRKSRC}/src -p1 < ${FILESDIR}/opncell-release-52.patch
 	${PATCH} -V none -d ${WRKSRC}/src -p1 < ${FILESDIR}/opncell-release-53.patch
+	${PATCH} -V none -d ${WRKSRC}/src -p1 < ${FILESDIR}/opncell-release-54.patch
 	${SED} -i "" -e 's|npx mongosh|${PREFIX}/bin/mongosh|g' ${WRKSRC}/src/opnsense/scripts/opncell/opncell_db.sh
 
 

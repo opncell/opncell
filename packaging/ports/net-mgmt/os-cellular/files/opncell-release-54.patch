@@ -1,0 +1,17 @@
+--- a/opnsense/scripts/opncell/open5gs-overrides.schema.json
++++ b/opnsense/scripts/opncell/open5gs-overrides.schema.json
+@@ -322,6 +322,14 @@
+                           "minimum": 1,
+                           "maximum": 255,
+                           "description": "Slice/service type (1\u2013255)."
++                        },
++                        "sd": {
++                          "type": [
++                            "string",
++                            "integer",
++                            "null"
++                          ],
++                          "description": "Optional slice differentiator. Quote six hexadecimal digits to preserve leading zeros (for example \"000001\")."
+                         }
+                       },
+                       "additionalProperties": true

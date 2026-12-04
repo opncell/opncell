@@ -36,6 +36,8 @@ schema['$defs']['global']={'type':['object','null'],'properties':{'max':{'type':
 for key,description in [('ue','Maximum hosted devices.'),('peer','Maximum Node B radios/peers.')]:
  schema['$defs']['global']['properties']['max']['properties'][key]={'type':['integer','null'],'minimum':1,'description':description}
 # Settings commonly shown only in commented examples in stock files.
+if 'amf' in properties:
+ properties['amf']['properties']['amf']['properties']['plmn_support']['items']['properties']['s_nssai']['items']['properties']['sd']={'type':['string','integer','null'],'description':'Optional slice differentiator. Quote six hexadecimal digits to preserve leading zeros (for example "000001").'}
 for daemon in ('amf','mme'):
  if daemon in properties:
   props=properties[daemon]['properties'].setdefault(daemon,{'type':['object','null'],'properties':{}})['properties']

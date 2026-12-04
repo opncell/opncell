@@ -1,5 +1,7 @@
 # Release status
 
+Revision 54: [slice SD schema correction](26.7.2_54.md), built and staged for promotion; tag `release-26.7.2_54`.
+
 - **Latest frozen test package: 26.7.2_53**. Source and port recipe frozen under `release-26.7.2_53`; a single-package upgrade archive is prepared. One appliance upgrade, package integrity, retained process IDs and subscriber/key/configuration preservation passed. Deployment-specific YAML editor, help, completion and presentation were checked in Safari. 115 Python tests, 3 PHP topology/MongoDB lifecycle fixtures and completion tests passed. Live UE-pool changes, fresh installs and reboot acceptance remain outstanding for these additions. Public activation is separate. See [revision 53](26.7.2_53.md).
 
 - **Current public release: 26.7.2_32**, activated 2026-11-11. Three appliance repository upgrades passed. The built-in firmware package action upgraded revision 31 to 32; a subsequent OPNsense 26.7.9 upgrade/reboot retained working 5G SA services, MongoDB access and Hnet configuration. Package integrity, 89 automated tests and 116 staged HTTP file hashes passed. Revision 27 is retained for rollback and the FreeBSD 14 route is preserved. See [release 32](26.7.2_32.md).

@@ -4,6 +4,10 @@ sys.path.insert(0,str(ROOT/'opncell/src/opnsense/scripts/opncell'))
 import yaml_schema as s
 
 class Schema(unittest.TestCase):
+    def test_amf_slice_differentiator_is_known(self):
+        result=s.analyze('amf: {amf: {plmn_support: [{s_nssai: [{sst: 1, sd: "000001"}]}]}}')
+        self.assertTrue(result['valid'],result)
+        self.assertEqual(result['diagnostics'],[])
     def test_multi_daemon_valid_and_delete(self):
         result=s.analyze('smf: {smf: {mtu: 1400, dns: [1.1.1.1, 9.9.9.9]}}\namf: {amf: {network_name: {short: Core}}}\nupf: {logger: {level: info}}')
         self.assertTrue(result['valid'],result);self.assertEqual(result['diagnostics'],[])
