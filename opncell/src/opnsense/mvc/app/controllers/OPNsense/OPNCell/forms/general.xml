@@ -50,15 +50,27 @@
         <help>For 5G SA or UPF mode, enter the address UPF uses for GTP-U. Leave blank to keep the existing UPF address.</help>
     </field>
     <field>
-        <id>general.ue</id>
-        <label>ue</label>
+        <id>general.ue_pool</id>
+        <label>UE address pool CIDR</label>
         <type>text</type>
-        <help>Define the max number of UEs (User Equipment) supported by the network.</help>
+        <help>Default IPv4 UE pool, for example 10.45.0.0/16. The first host address becomes the EPC tunnel endpoint with a /32 mask. Applying changes interrupts data sessions. Leave blank to retain existing pool settings.</help>
+    </field>
+    <field>
+        <id>general.yaml_overrides</id>
+        <label>Advanced YAML overrides</label>
+        <type>textbox</type>
+        <help>Map daemon names to YAML configuration mappings. Mappings merge, lists replace, and null deletes a key. Example: smf: {smf: {mtu: 1400}}. Stored in configuration backups. Use Hnet management for keys and the UE pool field for session subnets. Preview changes before applying.</help>
+    </field>
+    <field>
+        <id>general.ue</id>
+        <label>Hosted Devices</label>
+        <type>text</type>
+        <help>Maximum number of hosted devices (UEs) supported by the network.</help>
     </field>
     <field>
         <id>general.peer</id>
-        <label>Peer</label>
+        <label>Node B Radios</label>
         <type>text</type>
-        <help>Define the max number of eNB or gNB hosted radios.</help>
+        <help>Maximum number of eNB or gNB radios supported by the network.</help>
     </field>
 </form>

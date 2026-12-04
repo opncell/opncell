@@ -1,0 +1,3044 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:opncell:open5gs:2.8.0:overrides",
+  "title": "Open5GS 2.8.0 override hints and validation",
+  "description": "Partial known-field coverage from packaged 2.8.0 defaults; unknown fields warn. Null mapping values delete settings.",
+  "x-open5gs-version": "2.8.0",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "amf": {
+      "type": "object",
+      "properties": {
+        "logger": {
+          "$ref": "#/$defs/logger"
+        },
+        "global": {
+          "$ref": "#/$defs/global"
+        },
+        "amf": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "sbi": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "server": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "port": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 65535,
+                        "description": "Network port (1\u201365535)."
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                },
+                "client": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "scp": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "uri": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              },
+              "additionalProperties": true
+            },
+            "ngap": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "server": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                }
+              },
+              "additionalProperties": true
+            },
+            "metrics": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "server": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "port": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 65535,
+                        "description": "Network port (1\u201365535)."
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                }
+              },
+              "additionalProperties": true
+            },
+            "guami": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "plmn_id": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "mcc": {
+                        "type": [
+                          "string",
+                          "integer",
+                          "null"
+                        ],
+                        "description": "PLMN code; quote strings to retain leading zeros."
+                      },
+                      "mnc": {
+                        "type": [
+                          "string",
+                          "integer",
+                          "null"
+                        ],
+                        "description": "PLMN code; quote strings to retain leading zeros."
+                      }
+                    },
+                    "additionalProperties": true
+                  },
+                  "amf_id": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "region": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      },
+                      "set": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ]
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                },
+                "additionalProperties": true
+              }
+            },
+            "tai": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "plmn_id": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "mcc": {
+                        "type": [
+                          "string",
+                          "integer",
+                          "null"
+                        ],
+                        "description": "PLMN code; quote strings to retain leading zeros."
+                      },
+                      "mnc": {
+                        "type": [
+                          "string",
+                          "integer",
+                          "null"
+                        ],
+                        "description": "PLMN code; quote strings to retain leading zeros."
+                      }
+                    },
+                    "additionalProperties": true
+                  },
+                  "tac": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  }
+                },
+                "additionalProperties": true
+              }
+            },
+            "plmn_support": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "plmn_id": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "mcc": {
+                        "type": [
+                          "string",
+                          "integer",
+                          "null"
+                        ],
+                        "description": "PLMN code; quote strings to retain leading zeros."
+                      },
+                      "mnc": {
+                        "type": [
+                          "string",
+                          "integer",
+                          "null"
+                        ],
+                        "description": "PLMN code; quote strings to retain leading zeros."
+                      }
+                    },
+                    "additionalProperties": true
+                  },
+                  "s_nssai": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "sst": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 1,
+                          "maximum": 255,
+                          "description": "Slice/service type (1\u2013255)."
+                        }
+                      },
+                      "additionalProperties": true
+                    }
+                  }
+                },
+                "additionalProperties": true
+              }
+            },
+            "security": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "integrity_order": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "ciphering_order": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "additionalProperties": true
+            },
+            "network_name": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "full": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Broadcast network name."
+                },
+                "short": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Broadcast network name."
+                }
+              }
+            },
+            "amf_name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "time": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "t3512": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "value": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true,
+      "description": "Open5GS AMF configuration overrides."
+    },
+    "ausf": {
+      "type": "object",
+      "properties": {
+        "logger": {
+          "$ref": "#/$defs/logger"
+        },
+        "global": {
+          "$ref": "#/$defs/global"
+        },
+        "ausf": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "sbi": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "server": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "port": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 65535,
+                        "description": "Network port (1\u201365535)."
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                },
+                "client": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "scp": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "uri": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true,
+      "description": "Open5GS AUSF configuration overrides."
+    },
+    "bsf": {
+      "type": "object",
+      "properties": {
+        "logger": {
+          "$ref": "#/$defs/logger"
+        },
+        "global": {
+          "$ref": "#/$defs/global"
+        },
+        "bsf": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "sbi": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "server": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "port": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 65535,
+                        "description": "Network port (1\u201365535)."
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                },
+                "client": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "scp": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "uri": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true,
+      "description": "Open5GS BSF configuration overrides."
+    },
+    "hss": {
+      "type": "object",
+      "properties": {
+        "db_uri": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "logger": {
+          "$ref": "#/$defs/logger"
+        },
+        "global": {
+          "$ref": "#/$defs/global"
+        },
+        "hss": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "freeDiameter": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "metrics": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "server": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "port": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 65535,
+                        "description": "Network port (1\u201365535)."
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true,
+      "description": "Open5GS HSS configuration overrides."
+    },
+    "mme": {
+      "type": "object",
+      "properties": {
+        "logger": {
+          "$ref": "#/$defs/logger"
+        },
+        "global": {
+          "$ref": "#/$defs/global"
+        },
+        "mme": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "freeDiameter": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "s1ap": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "server": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                }
+              },
+              "additionalProperties": true
+            },
+            "gtpc": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "server": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                },
+                "client": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "sgwc": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "address": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "additionalProperties": true
+                      }
+                    },
+                    "smf": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "address": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              },
+              "additionalProperties": true
+            },
+            "metrics": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "server": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "port": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 65535,
+                        "description": "Network port (1\u201365535)."
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                }
+              },
+              "additionalProperties": true
+            },
+            "gummei": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "plmn_id": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "mcc": {
+                        "type": [
+                          "string",
+                          "integer",
+                          "null"
+                        ],
+                        "description": "PLMN code; quote strings to retain leading zeros."
+                      },
+                      "mnc": {
+                        "type": [
+                          "string",
+                          "integer",
+                          "null"
+                        ],
+                        "description": "PLMN code; quote strings to retain leading zeros."
+                      }
+                    },
+                    "additionalProperties": true
+                  },
+                  "mme_gid": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "mme_code": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  }
+                },
+                "additionalProperties": true
+              }
+            },
+            "tai": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "plmn_id": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "mcc": {
+                        "type": [
+                          "string",
+                          "integer",
+                          "null"
+                        ],
+                        "description": "PLMN code; quote strings to retain leading zeros."
+                      },
+                      "mnc": {
+                        "type": [
+                          "string",
+                          "integer",
+                          "null"
+                        ],
+                        "description": "PLMN code; quote strings to retain leading zeros."
+                      }
+                    },
+                    "additionalProperties": true
+                  },
+                  "tac": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  }
+                },
+                "additionalProperties": true
+              }
+            },
+            "security": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "integrity_order": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "ciphering_order": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                }
+              },
+              "additionalProperties": true
+            },
+            "network_name": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "full": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Broadcast network name."
+                },
+                "short": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "Broadcast network name."
+                }
+              }
+            },
+            "mme_name": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "time": {}
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true,
+      "description": "Open5GS MME configuration overrides."
+    },
+    "nrf": {
+      "type": "object",
+      "properties": {
+        "logger": {
+          "$ref": "#/$defs/logger"
+        },
+        "global": {
+          "$ref": "#/$defs/global"
+        },
+        "nrf": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "serving": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "plmn_id": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "mcc": {
+                        "type": [
+                          "string",
+                          "integer",
+                          "null"
+                        ],
+                        "description": "PLMN code; quote strings to retain leading zeros."
+                      },
+                      "mnc": {
+                        "type": [
+                          "string",
+                          "integer",
+                          "null"
+                        ],
+                        "description": "PLMN code; quote strings to retain leading zeros."
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                },
+                "additionalProperties": true
+              }
+            },
+            "sbi": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "server": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "port": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 65535,
+                        "description": "Network port (1\u201365535)."
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true,
+      "description": "Open5GS NRF configuration overrides."
+    },
+    "nssf": {
+      "type": "object",
+      "properties": {
+        "logger": {
+          "$ref": "#/$defs/logger"
+        },
+        "global": {
+          "$ref": "#/$defs/global"
+        },
+        "nssf": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "sbi": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "server": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "port": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 65535,
+                        "description": "Network port (1\u201365535)."
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                },
+                "client": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "scp": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "uri": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "additionalProperties": true
+                      }
+                    },
+                    "nsi": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "uri": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "s_nssai": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "sst": {
+                                "type": [
+                                  "integer",
+                                  "null"
+                                ],
+                                "minimum": 1,
+                                "maximum": 255,
+                                "description": "Slice/service type (1\u2013255)."
+                              }
+                            },
+                            "additionalProperties": true
+                          }
+                        },
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true,
+      "description": "Open5GS NSSF configuration overrides."
+    },
+    "pcf": {
+      "type": "object",
+      "properties": {
+        "db_uri": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "logger": {
+          "$ref": "#/$defs/logger"
+        },
+        "global": {
+          "$ref": "#/$defs/global"
+        },
+        "pcf": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "sbi": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "server": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "port": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 65535,
+                        "description": "Network port (1\u201365535)."
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                },
+                "client": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "scp": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "uri": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              },
+              "additionalProperties": true
+            },
+            "metrics": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "server": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "port": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 65535,
+                        "description": "Network port (1\u201365535)."
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true,
+      "description": "Open5GS PCF configuration overrides."
+    },
+    "pcrf": {
+      "type": "object",
+      "properties": {
+        "db_uri": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "logger": {
+          "$ref": "#/$defs/logger"
+        },
+        "global": {
+          "$ref": "#/$defs/global"
+        },
+        "pcrf": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "freeDiameter": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "metrics": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "server": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "port": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 65535,
+                        "description": "Network port (1\u201365535)."
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true,
+      "description": "Open5GS PCRF configuration overrides."
+    },
+    "scp": {
+      "type": "object",
+      "properties": {
+        "logger": {
+          "$ref": "#/$defs/logger"
+        },
+        "global": {
+          "$ref": "#/$defs/global"
+        },
+        "scp": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "sbi": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "server": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "port": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 65535,
+                        "description": "Network port (1\u201365535)."
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                },
+                "client": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "nrf": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "uri": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true,
+      "description": "Open5GS SCP configuration overrides."
+    },
+    "sepp1": {
+      "type": "object",
+      "properties": {
+        "logger": {
+          "$ref": "#/$defs/logger"
+        },
+        "global": {
+          "$ref": "#/$defs/global"
+        },
+        "sepp": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "default": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "tls": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "server": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "private_key": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "cert": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "additionalProperties": true
+                    },
+                    "client": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "cacert": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "additionalProperties": true
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              },
+              "additionalProperties": true
+            },
+            "sbi": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "server": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "port": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 65535,
+                        "description": "Network port (1\u201365535)."
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                },
+                "client": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "scp": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "uri": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              },
+              "additionalProperties": true
+            },
+            "n32": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "server": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "sender": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "scheme": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "port": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 65535,
+                        "description": "Network port (1\u201365535)."
+                      },
+                      "n32f": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "scheme": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "address": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "port": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "minimum": 1,
+                            "maximum": 65535,
+                            "description": "Network port (1\u201365535)."
+                          }
+                        },
+                        "additionalProperties": true
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                },
+                "client": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "sepp": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "receiver": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "uri": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "resolve": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "n32f": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "uri": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "resolve": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "additionalProperties": true
+                          }
+                        },
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true,
+      "description": "Open5GS SEPP1 configuration overrides."
+    },
+    "sepp2": {
+      "type": "object",
+      "properties": {
+        "logger": {
+          "$ref": "#/$defs/logger"
+        },
+        "global": {
+          "$ref": "#/$defs/global"
+        },
+        "sepp": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "default": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "tls": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "server": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "private_key": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "cert": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "additionalProperties": true
+                    },
+                    "client": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "cacert": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      },
+                      "additionalProperties": true
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              },
+              "additionalProperties": true
+            },
+            "sbi": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "server": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "port": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 65535,
+                        "description": "Network port (1\u201365535)."
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                },
+                "client": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "scp": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "uri": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              },
+              "additionalProperties": true
+            },
+            "n32": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "server": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "sender": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "scheme": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "port": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 65535,
+                        "description": "Network port (1\u201365535)."
+                      },
+                      "n32f": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "scheme": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "address": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "port": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "minimum": 1,
+                            "maximum": 65535,
+                            "description": "Network port (1\u201365535)."
+                          }
+                        },
+                        "additionalProperties": true
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                },
+                "client": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "sepp": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "receiver": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "uri": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "resolve": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "n32f": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "uri": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "resolve": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            },
+                            "additionalProperties": true
+                          }
+                        },
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true,
+      "description": "Open5GS SEPP2 configuration overrides."
+    },
+    "sgwc": {
+      "type": "object",
+      "properties": {
+        "logger": {
+          "$ref": "#/$defs/logger"
+        },
+        "global": {
+          "$ref": "#/$defs/global"
+        },
+        "sgwc": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "gtpc": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "server": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                }
+              },
+              "additionalProperties": true
+            },
+            "pfcp": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "server": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                },
+                "client": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "sgwu": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "address": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true,
+      "description": "Open5GS SGWC configuration overrides."
+    },
+    "sgwu": {
+      "type": "object",
+      "properties": {
+        "logger": {
+          "$ref": "#/$defs/logger"
+        },
+        "global": {
+          "$ref": "#/$defs/global"
+        },
+        "sgwu": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "pfcp": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "server": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                },
+                "client": {}
+              },
+              "additionalProperties": true
+            },
+            "gtpu": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "server": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true,
+      "description": "Open5GS SGWU configuration overrides."
+    },
+    "smf": {
+      "type": "object",
+      "properties": {
+        "logger": {
+          "$ref": "#/$defs/logger"
+        },
+        "global": {
+          "$ref": "#/$defs/global"
+        },
+        "smf": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "sbi": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "server": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "port": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 65535,
+                        "description": "Network port (1\u201365535)."
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                },
+                "client": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "scp": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "uri": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              },
+              "additionalProperties": true
+            },
+            "pfcp": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "server": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                },
+                "client": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "upf": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "address": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              },
+              "additionalProperties": true
+            },
+            "gtpc": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "server": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                }
+              },
+              "additionalProperties": true
+            },
+            "gtpu": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "server": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                }
+              },
+              "additionalProperties": true
+            },
+            "metrics": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "server": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "port": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 65535,
+                        "description": "Network port (1\u201365535)."
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                }
+              },
+              "additionalProperties": true
+            },
+            "session": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "subnet": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "gateway": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "additionalProperties": true
+              },
+              "description": "Use the UE pool field when pool management is enabled; lists replace completely."
+            },
+            "dns": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "mtu": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 576,
+              "maximum": 65535,
+              "description": "Maximum transmission unit in bytes."
+            },
+            "freeDiameter": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true,
+      "description": "Open5GS SMF configuration overrides."
+    },
+    "udm": {
+      "type": "object",
+      "properties": {
+        "logger": {
+          "$ref": "#/$defs/logger"
+        },
+        "global": {
+          "$ref": "#/$defs/global"
+        },
+        "udm": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "hnet": {
+              "description": "Manage Hnet keys on the Hnet page.",
+              "x-managed": "Hnet"
+            },
+            "sbi": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "server": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "port": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 65535,
+                        "description": "Network port (1\u201365535)."
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                },
+                "client": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "scp": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "uri": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true,
+      "description": "Open5GS UDM configuration overrides."
+    },
+    "udr": {
+      "type": "object",
+      "properties": {
+        "db_uri": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "logger": {
+          "$ref": "#/$defs/logger"
+        },
+        "global": {
+          "$ref": "#/$defs/global"
+        },
+        "udr": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "sbi": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "server": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "port": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 65535,
+                        "description": "Network port (1\u201365535)."
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                },
+                "client": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "scp": {
+                      "type": [
+                        "array",
+                        "null"
+                      ],
+                      "items": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "uri": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          }
+                        },
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true,
+      "description": "Open5GS UDR configuration overrides."
+    },
+    "upf": {
+      "type": "object",
+      "properties": {
+        "logger": {
+          "$ref": "#/$defs/logger"
+        },
+        "global": {
+          "$ref": "#/$defs/global"
+        },
+        "upf": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "pfcp": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "server": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                },
+                "client": {}
+              },
+              "additionalProperties": true
+            },
+            "gtpu": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "server": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                }
+              },
+              "additionalProperties": true
+            },
+            "session": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "subnet": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "gateway": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "additionalProperties": true
+              },
+              "description": "Use the UE pool field when pool management is enabled; lists replace completely."
+            },
+            "metrics": {
+              "type": [
+                "object",
+                "null"
+              ],
+              "properties": {
+                "server": {
+                  "type": [
+                    "array",
+                    "null"
+                  ],
+                  "items": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "address": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "port": {
+                        "type": [
+                          "integer",
+                          "null"
+                        ],
+                        "minimum": 1,
+                        "maximum": 65535,
+                        "description": "Network port (1\u201365535)."
+                      }
+                    },
+                    "additionalProperties": true
+                  }
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true,
+      "description": "Open5GS UPF configuration overrides."
+    }
+  },
+  "$defs": {
+    "logger": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "level": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "fatal",
+            "error",
+            "warn",
+            "info",
+            "debug",
+            "trace",
+            null
+          ],
+          "description": "Minimum severity written by Open5GS."
+        },
+        "file": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "path": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "description": "Log destination; keep the OPNcell path for Diagnostics."
+            }
+          }
+        }
+      }
+    },
+    "global": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "max": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "ue": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1,
+              "description": "Maximum hosted devices."
+            },
+            "peer": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 1,
+              "description": "Maximum Node B radios/peers."
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -190,10 +190,10 @@ POSSIBILITY OF SUCH DAMAGE.
                         <b>{{ lang._('Generate New Key') }}</b>
                         <i id="generateAct_hnet_progress"></i>
                     </button>
-                    <button class="btn btn-default __ml" id="hnet_export_bundle" type="button">
+                    <button class="btn btn-primary __ml" id="hnet_export_bundle" type="button" style="font-weight:700">
                         <i class="fa fa-download"></i> {{ lang._('Export keys') }}
                     </button>
-                    <button class="btn btn-default __ml" id="hnet_import_bundle" type="button">
+                    <button class="btn btn-primary __ml" id="hnet_import_bundle" type="button" style="font-weight:700">
                         <i class="fa fa-upload"></i> {{ lang._('Import keys') }}
                     </button>
                     <button class="btn btn-primary __ml" id="existing_keys" type="button">
@@ -1007,14 +1007,14 @@ POSSIBILITY OF SUCH DAMAGE.
                     if (entry.error) {
                         $pubCell.text(entry.error);
                     } else {
-                        const $hexBtn = $('<button type="button" class="btn btn-xs btn-default">{{ lang._("Copy HEX") }}</button>');
+                        const $hexBtn = $('<button type="button" class="btn btn-xs btn-primary" style="font-weight:700">{{ lang._("Copy HEX") }}</button>');
                         $hexBtn.on('click', function () {
                             navigator.clipboard.writeText(entry.public_key_hex).then(() => {
                                 $hexBtn.text('{{ lang._("Copied!") }}');
                                 setTimeout(() => $hexBtn.text('{{ lang._("Copy HEX") }}'), 1500);
                             });
                         });
-                        const $pemBtn = $('<button type="button" class="btn btn-xs btn-default __ml">{{ lang._("Copy PEM") }}</button>');
+                        const $pemBtn = $('<button type="button" class="btn btn-xs btn-primary __ml" style="font-weight:700">{{ lang._("Copy PEM") }}</button>');
                         $pemBtn.on('click', function () {
                             navigator.clipboard.writeText(entry.public_key_pem).then(() => {
                                 $pemBtn.text('{{ lang._("Copied!") }}');

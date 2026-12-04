@@ -1,0 +1,871 @@
+--- a/etc/rc.d/epcupfd
++++ b/etc/rc.d/epcupfd
+@@ -39,17 +39,24 @@
+         if ifconfig | grep -q tun0; then
+            ifconfig tun0 name epc0 > /dev/null 2>&1
+         fi
++        /usr/local/bin/python3.12 /usr/local/opnsense/scripts/opncell/configure_epc_pool.py || return 1
+ }
+ 
+ epcupfd_stop(){
+-        echo "Starting open5gs-${service_name} daemon"
+-            pid=$(pgrep open5gs-upfd)
+-    	    kill -9 ${pid}
+-            rm /var/run/epc/epcupfd.pid
+-             if ifconfig | grep -q epc0; then
+-               ifconfig epc0 name tun0 > /dev/null 2>&1
+-             fi
+-          
++        echo "Stopping open5gs-${service_name} daemon"
++        for pid in $(pgrep -x open5gs-upfd); do
++            kill -TERM "$pid" 2>/dev/null || continue
++            remaining=10
++            while kill -0 "$pid" 2>/dev/null && [ "$remaining" -gt 0 ]; do
++                sleep 1
++                remaining=$((remaining - 1))
++            done
++            # Confirm identity again before escalating a process that did not exit.
++            if pgrep -x open5gs-upfd | grep -qx "$pid"; then
++                kill -KILL "$pid" 2>/dev/null || return 1
++            fi
++        done
++        rm -f /var/run/epc/epcupfd.pid
+ }
+ 
+ run_rc_command "$1"
+--- a/opnsense/mvc/app/controllers/OPNsense/OPNCell/Api/ServiceController.php
++++ b/opnsense/mvc/app/controllers/OPNsense/OPNCell/Api/ServiceController.php
+@@ -41,7 +41,7 @@
+ 
+ /**
+  * Class ServiceController
+- * @package OPNsense\OPNCore
++ * @package OPNsense\OPNCell
+  */
+ class ServiceController extends ApiControllerBase
+ {
+@@ -164,36 +164,101 @@
+         ] : ['result' => 'applied'];
+     }
+ 
++    private function configurationRequest(array $request): array
++    {
++        $file = tempnam('/tmp', 'opncell-config-');
++        if ($file === false) {
++            return ['result' => 'failed', 'message' => 'Unable to prepare configuration request'];
++        }
++        try {
++            chmod($file, 0600);
++            $payload = json_encode($request, JSON_THROW_ON_ERROR);
++            if (strlen($payload) > 262144 || file_put_contents($file, $payload) !== strlen($payload)) {
++                return ['result' => 'failed', 'message' => 'Configuration request is too large'];
++            }
++            $response = (new Backend())->configdpRun('opncell configuration', [$file]);
++            return json_decode((string)$response, true) ?? ['result' => 'failed', 'message' => 'Configuration backend did not respond'];
++        } finally {
++            unlink($file);
++        }
++    }
++
++    public function poolAction(): array
++    {
++        return $this->configurationRequest(['operation' => 'pool']);
++    }
++
++    public function previewAction($network): array
++    {
++        if (!$this->request->isPost() || !isset($this->serviceMapping[$network])) {
++            return ['result' => 'failed', 'message' => 'Invalid preview request'];
++        }
++        $general = (new General())->getNodes();
++        $general['network'] = $network;
++        return $this->configurationRequest(['operation' => 'preview', 'general' => $general]);
++    }
++
+     public function reconfigureActAction($network): array
+     {
+         if (!$this->request->isPost() || !isset($this->serviceMapping[$network])) {
+             return ['result' => 'failed', 'message' => 'Invalid network apply request'];
+         }
++        $this->throwReadOnly();
++        Config::getInstance()->lock();
+         $backend = new Backend();
+-        $result = $this->saveNetworkSettings($network, $backend);
+-        if ($result['result'] !== 'saved') {
+-            return $result;
+-        }
+-
+-        $template = trim((string)$backend->configdpRun('template reload', ['OPNsense/OPNCell']));
+-        if ($template !== 'OK') {
+-            return ['result' => 'failed', 'message' => 'Could not render service enablement'];
+-        }
+-        if (!str_contains((string)$backend->configdRun('mongod status'), 'is running')) {
+-            $backend->configdRun('mongod start');
+-        }
+-        if (!str_contains((string)$backend->configdRun('mongod status'), 'is running')) {
+-            return ['result' => 'failed', 'message' => 'MongoDB did not start'];
+-        }
+-        $runtime = $this->manageNetworkServices($network, $backend);
+-        if ($runtime['result'] !== 'applied') {
+-            return $runtime;
+-        }
+-        $boot = json_decode((string)$backend->configdpRun('opncell verifyBoot', [$network]), true);
+-        if (($boot['result'] ?? '') !== 'verified') {
+-            return ['result' => 'failed', 'message' => $boot['message'] ?? 'Services started, but boot settings could not be verified'];
+-        }
+-        return ['result' => 'applied'];
++        $model = new General();
++        $previous = $model->getNodes();
++        $previousNetwork = null;
++        foreach (array_keys($this->serviceMapping) as $mode) {
++            if (($previous[$mode] ?? '0') === '1') { $previousNetwork = $mode; }
++        }
++        $general = $previous;
++        $general['network'] = $network;
++        $result = $this->configurationRequest(['operation' => 'apply', 'general' => $general,
++            'state' => $this->request->getPost('state', null, '')]);
++        if (($result['result'] ?? '') !== 'rendered') { return $result; }
++        $config = Config::getInstance();
++        $epc = null;
++        $oldEndpoint = null;
++        try {
++            if (!empty($result['interface'])) {
++                $epc = $config->object()->interfaces->{$result['interface']};
++                if ((string)$epc->if !== 'epc0') { throw new Exception('EPC assignment changed during apply'); }
++                $oldEndpoint = [(string)$epc->ipaddr, (string)$epc->subnet];
++                $epc->ipaddr = $result['gateway'];
++                $epc->subnet = '32';
++            }
++            foreach (array_keys($this->serviceMapping) as $mode) {
++                $model->setNodes([$mode => $mode === $network ? '1' : '0']);
++            }
++            $model->serializeToConfig();
++            $config->save();
++            if (trim((string)$backend->configdpRun('template reload', ['OPNsense/OPNCell'])) !== 'OK') {
++                throw new Exception('Could not render service enablement');
++            }
++            if (!str_contains((string)$backend->configdRun('mongod status'), 'is running')) { $backend->configdRun('mongod start'); }
++            if (!str_contains((string)$backend->configdRun('mongod status'), 'is running')) { throw new Exception('MongoDB did not start'); }
++            $runtime = $this->manageNetworkServices($network, $backend);
++            if ($runtime['result'] !== 'applied') { throw new Exception($runtime['message']); }
++            $endpoint = json_decode((string)$backend->configdRun('opncell epcPool'), true);
++            if (($endpoint['result'] ?? '') !== 'ok') { throw new Exception($endpoint['message'] ?? 'Could not configure EPC endpoint'); }
++            $boot = json_decode((string)$backend->configdpRun('opncell verifyBoot', [$network]), true);
++            if (($boot['result'] ?? '') !== 'verified') { throw new Exception($boot['message'] ?? 'Boot settings could not be verified'); }
++            return ['result' => 'applied'];
++        } catch (\Throwable $error) {
++            $restored = $this->configurationRequest(['operation' => 'rollback', 'transaction' => $result['transaction']]);
++            if ($epc !== null && $oldEndpoint !== null) { $epc->ipaddr = $oldEndpoint[0]; $epc->subnet = $oldEndpoint[1]; }
++            // Draft form values may differ from the configuration that was active.
++            $recovered = $result['previous_general'] ?? $previous;
++            if (empty($result['previous_general'])) { $recovered['ue_pool'] = ''; }
++            foreach (array_keys($this->serviceMapping) as $mode) { $recovered[$mode] = $previous[$mode] ?? '0'; }
++            $model->setNodes($recovered); $model->serializeToConfig(); $config->save();
++            $backend->configdpRun('template reload', ['OPNsense/OPNCell']);
++            $recovery = $previousNetwork !== null ? $this->manageNetworkServices($previousNetwork, $backend) : ['result' => 'failed'];
++            return ['result' => 'failed', 'message' => $error->getMessage() .
++                (($restored['result'] ?? '') === 'restored' && $recovery['result'] === 'applied'
++                    ? '. Previous YAML, EPC endpoint and topology restored.' : '. Recovery needs attention; private configuration backup retained.')];
++        }
+     }
+ 
+     private function validateGeneral($mdlGeneral)
+@@ -243,20 +308,10 @@
+             return ['result' => 'failed', 'validations' => $validations];
+         }
+ 
+-        // Every activation path renders YAML, including direct requests from Hnet.
+-        if ($backend !== null) {
+-            $general = $model->getNodes();
+-            $general['network'] = $network;
+-            $payload = base64_encode(json_encode(['general' => $general], JSON_THROW_ON_ERROR));
+-            $response = $backend->configdpRun('opncell loadConfiguration', [$payload]);
+-            if ((json_decode((string)$response, true)['result'] ?? '') !== 'rendered') {
+-                return ['result' => 'failed', 'message' => 'Could not write Open5GS configuration'];
+-            }
+-            foreach (array_keys($this->serviceMapping) as $mode) {
+-                $model->setNodes([$mode => $mode === $network ? '1' : '0']);
+-            }
+-        }
+-
++        $candidate = $model->getNodes();
++        $candidate['network'] = $network;
++        $preview = $this->configurationRequest(['operation' => 'preview', 'general' => $candidate]);
++        if (($preview['result'] ?? '') !== 'preview') { return $preview; }
+         $model->serializeToConfig();
+         Config::getInstance()->save();
+         return ['result' => 'saved'];
+--- a/opnsense/mvc/app/controllers/OPNsense/OPNCell/forms/general.xml
++++ b/opnsense/mvc/app/controllers/OPNsense/OPNCell/forms/general.xml
+@@ -50,6 +50,18 @@
+         <help>For 5G SA or UPF mode, enter the address UPF uses for GTP-U. Leave blank to keep the existing UPF address.</help>
+     </field>
+     <field>
++        <id>general.ue_pool</id>
++        <label>UE address pool CIDR</label>
++        <type>text</type>
++        <help>Default IPv4 UE pool, for example 10.45.0.0/16. The first host address becomes the EPC tunnel endpoint with a /32 mask. Applying changes interrupts data sessions. Leave blank to retain existing pool settings.</help>
++    </field>
++    <field>
++        <id>general.yaml_overrides</id>
++        <label>Advanced YAML overrides</label>
++        <type>textbox</type>
++        <help>Map daemon names to YAML configuration mappings. Mappings merge, lists replace, and null deletes a key. Example: smf: {smf: {mtu: 1400}}. Stored in configuration backups. Use Hnet management for keys and the UE pool field for session subnets. Preview changes before applying.</help>
++    </field>
++    <field>
+         <id>general.ue</id>
+         <label>ue</label>
+         <type>text</type>
+--- a/opnsense/mvc/app/models/OPNsense/OPNCell/General.xml
++++ b/opnsense/mvc/app/models/OPNsense/OPNCell/General.xml
+@@ -1,7 +1,7 @@
+ <model>
+     <mount>//OPNsense/opncell/general</mount>
+     <description>EPC configuration</description>
+-    <version>1.0.3</version>
++    <version>1.0.4</version>
+     <items>
+         <mcc type="NumericField">
+             <Required>Y</Required>
+@@ -25,7 +25,7 @@
+         </tac>
+         <network_name type="TextField">
+             <Required>Y</Required>
+-            <default>OPNCore</default>
++            <default>OPNcell</default>
+             <mask>/^([0-9a-zA-Z._\- ]){1,99}$/</mask>
+             <ValidationMessage>
+                 The name should be 1 to 99 characters and contain only alphanumeric characters,
+@@ -48,6 +48,13 @@
+             <MinimumValue>1</MinimumValue>
+             <MaximumValue>255</MaximumValue>
+         </sst>
++        <ue_pool type="TextField">
++            <Required>N</Required>
++            <ValidationMessage>Enter a canonical IPv4 UE pool CIDR.</ValidationMessage>
++        </ue_pool>
++        <yaml_overrides type="TextField">
++            <Required>N</Required>
++        </yaml_overrides>
+         <ue type="NumericField">
+             <Required>Y</Required>
+             <default>1024</default>
+--- a/opnsense/mvc/app/views/OPNsense/OPNCell/general.volt
++++ b/opnsense/mvc/app/views/OPNsense/OPNCell/general.volt
+@@ -111,6 +111,12 @@
+             formatTokenizersUI();
+             $('.selectpicker').selectpicker('refresh');
+ 
++            const poolField = $('[id="general.ue_pool"]');
++            if (!poolField.val()) {
++                ajaxGet('/api/opncell/service/pool', {}, function (result) {
++                    if (result.result === 'ok' && !poolField.val()) { poolField.val(result.pool); }
++                });
++            }
+             loadNetworkSelection();
+         });
+ 
+@@ -181,7 +187,24 @@
+ 
+                 $("#applyAct_configs").prop('disabled', true);
+                 $("#applyAct_configs_progress").addClass("fa fa-spinner fa-pulse");
+-                ajaxCall("/api/opncell/service/reconfigureAct/" + targetNetwork, {}, function (result) {
++                ajaxCall('/api/opncell/service/preview/' + targetNetwork, {}, function (preview) {
++                    if (preview.result !== 'preview') {
++                        $("#applyAct_configs_progress").removeClass("fa fa-spinner fa-pulse");
++                        $("#applyAct_configs").prop('disabled', false);
++                        BootstrapDialog.alert(preview.message || "{{ lang._('Could not preview configuration') }}");
++                        return;
++                    }
++                    const panel = $('<div></div>');
++                    panel.append($('<p></p>').text("{{ lang._('Review the proposed YAML and EPC endpoint changes. Applying restarts cellular services and interrupts active data sessions. Firewall/NAT rules and external routes referencing the old pool must be reviewed separately.') }}"));
++                    panel.append($('<pre style="max-height:360px;overflow:auto;white-space:pre-wrap"></pre>').text(preview.diff));
++                    BootstrapDialog.confirm({title: "{{ lang._('Preview cellular configuration') }}", message: panel,
++                        callback: function (confirmed) {
++                            if (!confirmed) {
++                                $("#applyAct_configs_progress").removeClass("fa fa-spinner fa-pulse");
++                                $("#applyAct_configs").prop('disabled', false);
++                                return;
++                            }
++                ajaxCall("/api/opncell/service/reconfigureAct/" + targetNetwork, {state: preview.state}, function (result) {
+                     $("#applyAct_configs_progress").removeClass("fa fa-spinner fa-pulse");
+                     $("#applyAct_configs").prop('disabled', false);
+                     updateServiceControlUI('opncell');
+@@ -193,6 +216,9 @@
+                         showNetworkSelection(currentNetwork);
+                         BootstrapDialog.alert(result.message || "{{ lang._('Could not apply network configuration') }}");
+                     }
++                });
++                        }
++                    });
+                 });
+             });
+         }
+--- a/opnsense/scripts/opncell/epcausfd_setup.sh
++++ b/opnsense/scripts/opncell/epcausfd_setup.sh
+@@ -10,7 +10,5 @@
+ # logfile
+ mkdir -p /var/log/opncell
+ touch /var/log/opncell/ausf.log
+-#ln -s /usr/ports/open5gs/install/var/log/open5gs/ausf.log  /var/log/opncore/ausf.log
+-#ln -s /usr/ports/open5gs/install/var/log/open5gs/ausf.log  /var/log/opncore/ausf.log
+ chown -R $user:$group /var/log/opncell/ausf.log
+ chmod +r /var/log/opncell/ausf.log
+--- a/opnsense/scripts/opncell/epcbsfd_setup.sh
++++ b/opnsense/scripts/opncell/epcbsfd_setup.sh
+@@ -10,6 +10,5 @@
+ # logfile
+ mkdir -p /var/log/opncell
+ touch /var/log/opncell/bsf.log
+-#ln -s /usr/ports/open5gs/install/var/log/open5gs/bsf.log  /var/log/opncore/bsf.log
+ chown -R $user:$group /var/log/opncell/bsf.log
+ chmod +r /var/log/opncell/bsf.log
+--- a/opnsense/scripts/opncell/epchssd_setup.sh
++++ b/opnsense/scripts/opncell/epchssd_setup.sh
+@@ -10,6 +10,5 @@
+ # logfile
+ mkdir -p /var/log/opncell
+ touch /var/log/opncell/hss.log
+-#ln -s /usr/ports/open5gs/install/var/log/open5gs/hss.log  /var/log/opncore/hss.log
+ chown -R $user:$group /var/log/opncell/hss.log
+ chmod +r /var/log/opncell/hss.log
+--- a/opnsense/scripts/opncell/epcnrfd_setup.sh
++++ b/opnsense/scripts/opncell/epcnrfd_setup.sh
+@@ -10,6 +10,5 @@
+ # logfile
+ mkdir -p /var/log/opncell
+ touch /var/log/opncell/nrf.log
+-#ln -s /usr/ports/open5gs/install/var/log/open5gs/nrf.log  /var/log/opncore/nrf.log
+ chown -R $user:$group /var/log/opncell/nrf.log
+ chmod +r /var/log/opncell/nrf.log--- a/opnsense/scripts/opncell/epcnssfd_setup.sh
++++ b/opnsense/scripts/opncell/epcnssfd_setup.sh
+@@ -10,6 +10,5 @@
+ # logfile
+ mkdir -p /var/log/opncell
+ touch /var/log/opncell/nssf.log
+-#ln -s /usr/ports/open5gs/install/var/log/open5gs/nssf.log  /var/log/opncore/nssf.log
+ chown -R $user:$group /var/log/opncell/nssf.log
+ chmod +r /var/log/opncell/nssf.log
+--- a/opnsense/scripts/opncell/epcpcfd_setup.sh
++++ b/opnsense/scripts/opncell/epcpcfd_setup.sh
+@@ -10,6 +10,5 @@
+ # logfile
+ mkdir -p /var/log/opncell
+ touch /var/log/opncell/pcf.log
+-#ln -s /usr/ports/open5gs/install/var/log/open5gs/pcf.log  /var/log/opncore/pcf.log
+ chown -R $user:$group /var/log/opncell/pcf.log
+ chmod +r /var/log/opncell/pcf.log
+--- a/opnsense/scripts/opncell/epcpcrfd_setup.sh
++++ b/opnsense/scripts/opncell/epcpcrfd_setup.sh
+@@ -10,6 +10,5 @@
+ # logfile
+ mkdir -p /var/log/opncell
+ touch /var/log/opncell/pcrf.log
+-#ln -s /usr/ports/open5gs/install/var/log/open5gs/pcrf.log  /var/log/opncore/pcrf.log
+ chown -R $user:$group /var/log/opncell/pcrf.log
+ chmod +r /var/log/opncell/pcrf.log
+--- a/opnsense/scripts/opncell/epcscpd_setup.sh
++++ b/opnsense/scripts/opncell/epcscpd_setup.sh
+@@ -10,6 +10,5 @@
+ # logfile
+ mkdir -p /var/log/opncell
+ touch /var/log/opncell/scp.log
+-#ln -s /usr/ports/open5gs/install/var/log/open5gs/scp.log  /var/log/opncore/scp.log
+ chown -R $user:$group /var/log/opncell/scp.log
+ chmod +r /var/log/opncell/scp.log
+--- a/opnsense/scripts/opncell/epcsgwcd_setup.sh
++++ b/opnsense/scripts/opncell/epcsgwcd_setup.sh
+@@ -10,6 +10,5 @@
+ # logfile
+ mkdir -p /var/log/opncell
+ touch /var/log/opncell/sgwc.log
+-#ln -s /usr/ports/open5gs/install/var/log/open5gs/sgwc.log  /var/log/opncore/sgwc.log
+ chown -R $user:$group /var/log/opncell/sgwc.log
+ chmod +r /var/log/opncell/sgwc.log
+--- a/opnsense/scripts/opncell/epcsgwud_setup.sh
++++ b/opnsense/scripts/opncell/epcsgwud_setup.sh
+@@ -10,6 +10,5 @@
+ # logfile
+ mkdir -p /var/log/opncell
+ touch /var/log/opncell/sgwu.log
+-#ln -s /usr/ports/open5gs/install/var/log/open5gs/sgwu.log  /var/log/opncore/sgwu.log
+ chown -R $user:$group /var/log/opncell/sgwu.log
+ chmod +r /var/log/opncell/sgwu.log
+--- a/opnsense/scripts/opncell/epcsmfd_setup.sh
++++ b/opnsense/scripts/opncell/epcsmfd_setup.sh
+@@ -10,6 +10,5 @@
+ # logfile
+ mkdir -p /var/log/opncell
+ touch /var/log/opncell/smf.log
+-#ln -s /usr/ports/open5gs/install/var/log/open5gs/smf.log  /var/log/opncore/smf.log
+ chown -R $user:$group /var/log/opncell/smf.log
+ chmod +r /var/log/opncell/smf.log
+--- a/opnsense/scripts/opncell/epcudmd_setup.sh
++++ b/opnsense/scripts/opncell/epcudmd_setup.sh
+@@ -10,6 +10,5 @@
+ # logfile
+ mkdir -p /var/log/opncell
+ touch /var/log/opncell/udm.log
+-#ln -s /usr/ports/open5gs/install/var/log/open5gs/udm.log  /var/log/opncore/udm.log
+ chown -R $user:$group /var/log/opncell/udm.log
+ chmod +r /var/log/opncell/udm.log
+--- a/opnsense/scripts/opncell/epcudrd_setup.sh
++++ b/opnsense/scripts/opncell/epcudrd_setup.sh
+@@ -10,6 +10,5 @@
+ # logfile
+ mkdir -p /var/log/opncell
+ touch /var/log/opncell/udr.log
+-#ln -s /usr/ports/open5gs/install/var/log/open5gs/udr.log  /var/log/opncore/udr.log
+ chown -R $user:$group /var/log/opncell/udr.log
+ chmod +r /var/log/opncell/udr.log
+--- a/opnsense/scripts/opncell/epcupfd_setup.sh
++++ b/opnsense/scripts/opncell/epcupfd_setup.sh
+@@ -10,6 +10,5 @@
+ # logfile
+ mkdir -p /var/log/opncell
+ touch /var/log/opncell/upf.log
+-#ln -s /usr/ports/open5gs/install/var/log/open5gs/upf.log  /var/log/opncore/upf.log
+ chown -R $user:$group /var/log/opncell/upf.log
+ chmod +r /var/log/opncell/upf.log--- a/opnsense/scripts/opncell/reconfigure.py
++++ b/opnsense/scripts/opncell/reconfigure.py
+@@ -1,55 +1,24 @@
+ #!/usr/local/bin/python3
++"""Apply managed topology fields while retaining unrelated YAML settings."""
++import base64
++import copy
++import json
++import sys
+ 
+-import yaml
+-import sys
+-import json
+-import base64
+-
+-from atomic_yaml import replace_yaml
+-
+-if len(sys.argv) > 1:
+-
+-    try:
+-        decoded = base64.b64decode(sys.argv[1]).decode()
+-        #print(decoded)
+-        json_data = json.loads(decoded)
+-    except Exception as e:
+-        print(f"Error decoding input: {e}", file=sys.stderr)
+-        sys.exit(1)
+-
+-    if "general" in json_data and isinstance(json_data["general"], dict):
+-        new_addr = ''
+-        sgwu_addr = json_data["general"].get("sgwu_gtpu")
+-        upf_addr = json_data["general"].get("upf_gtpu")
+-        sst = int(json_data["general"].get("sst", 1))
+-        if not 1 <= sst <= 255:
+-            sys.exit("SST must be between 1 and 255")
+-        new_mcc = ''
+-        for key, value in json_data["general"].items():
+-            if key == 'tac':
+-                new_tac = value
+-            if key == 'mcc':
+-                new_mcc = value
+-            if key == 'mnc':
+-                new_mnc = value
+-            if key == 's1ap':
+-                new_addr = value
+-            if key == 'ue':
+-                ue = value
+-            if key == 'peer':
+-                peer = value
+-            if key == 'network':
+-                network = value
+-            if key == 'network_name':
+-                network_name = value
+-
+-
++def render(general, documents):
++    documents = copy.deepcopy(documents)
++    new_addr = general.get('s1ap', '')
++    sgwu_addr = general.get('sgwu_gtpu')
++    upf_addr = general.get('upf_gtpu')
++    new_mcc, new_mnc = general['mcc'], general['mnc']
++    new_tac, network_name = general['tac'], general['network_name']
++    ue, peer = int(general['ue']), int(general['peer'])
++    network = general['network']
++    sst = int(general.get('sst', 1))
++    if not 1 <= sst <= 255:
++        raise ValueError('SST must be between 1 and 255')
+     def config(process_name):
+-        yaml_path = '/usr/local/etc/open5gs/'
+-        yaml_file = yaml_path + process_name + '.yaml'
+-        # Read the YAML file
+-        with open(yaml_file, 'r') as file:
+-            yaml_data = yaml.safe_load(file)
++        yaml_data = documents[process_name]
+ 
+         # Replace values in the configuration--It's faster to access individual elements than loop through
+         # the whole file
+@@ -65,7 +34,7 @@
+                 # SGW-U owns the radio-facing GTP-U socket in EPC mode.
+                 if gtpu.get('address') == (sgwu_addr or new_addr).strip("'"):
+                     gtpu['address'] = '127.0.0.7'
+-                return yaml_file, yaml_data
++                return process_name, yaml_data
+             if upf_addr:
+                 gtpu['address'] = upf_addr.strip("'")
+             yaml_data['global']['max']['ue'] = ue
+@@ -109,7 +78,7 @@
+             yaml_data['global']['max']['ue'] = ue
+             yaml_data['global']['max']['peer'] = peer
+ 
+-        return yaml_file, yaml_data
++        return process_name, yaml_data
+ 
+     services = {
+         'enablefour': ('mme', 'sgwu', 'upf'),
+@@ -117,10 +86,15 @@
+         'enablefiveSA': ('amf', 'upf', 'nrf', 'nssf'),
+         'enableupf': ('upf',),
+     }
+-    configurations = [config(process_name) for process_name in services[network]]
+-    for yaml_file, yaml_data in configurations:
+-        replace_yaml(yaml_file, yaml_data)
+-    print(json.dumps({"result": "rendered"}))
++    return dict(config(name) for name in services[network])
+ 
+-else:
+-    print("No arguments passed")
++if __name__ == '__main__':
++    from configuration_manager import ConfigurationManager
++    try:
++        general = json.loads(base64.b64decode(sys.argv[1]))['general']
++        manager = ConfigurationManager()
++        plan = manager.plan(general)
++        result = manager.apply(general, plan['state'])
++        print(json.dumps(result))
++    except Exception as error:
++        print(json.dumps({'result': 'failed', 'message': str(error)}))
+--- a/opnsense/service/conf/actions.d/actions_opncell.conf
++++ b/opnsense/service/conf/actions.d/actions_opncell.conf
+@@ -142,3 +142,14 @@
+ parameters:%s
+ type:script_output
+ message: Managing Hnet keys
++
++[configuration]
++command:/usr/local/opnsense/scripts/opncell/configuration_manager.py
++type:script_output
++parameters:%s
++message: Managing cellular YAML configuration
++
++[epcPool]
++command:/usr/local/opnsense/scripts/opncell/configure_epc_pool.py
++type:script_output
++message: Configuring the EPC pool endpoint
+--- a/opnsense/scripts/opncell/configuration_manager.py
++++ b/opnsense/scripts/opncell/configuration_manager.py
+@@ -0,0 +1,261 @@
++#!/usr/local/bin/python3
++"""Preview and transactionally apply persistent YAML overrides and the default UE pool."""
++import copy
++import difflib
++import fcntl
++import hashlib
++import ipaddress
++import json
++import math
++import subprocess
++import tempfile
++import os
++from pathlib import Path
++import re
++import stat
++import sys
++import time
++import uuid
++import xml.etree.ElementTree as ET
++import yaml
++from atomic_yaml import replace_yaml
++
++DAEMONS = ('amf','ausf','bsf','hss','mme','nrf','nssf','pcf','pcrf','scp','sepp1','sepp2','sgwc','sgwu','smf','udm','udr','upf')
++MISSING = object()
++
++class StrictLoader(yaml.SafeLoader):
++    def compose_node(self, parent, index):
++        if self.check_event(yaml.AliasEvent):
++            raise ValueError('YAML aliases are not supported in overrides')
++        return super().compose_node(parent, index)
++
++def mapping(loader, node):
++    result = {}
++    for key_node, value_node in node.value:
++        key = loader.construct_object(key_node)
++        if not isinstance(key, str) or key in result:
++            raise ValueError('Override keys must be unique strings')
++        result[key] = loader.construct_object(value_node)
++    return result
++StrictLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, mapping)
++
++def parse_overrides(text):
++    if not isinstance(text, str) or len(text.encode()) > 131072:
++        raise ValueError('YAML overrides must be at most 128 KiB')
++    value = yaml.load(text, Loader=StrictLoader) if text.strip() else {}
++    if not isinstance(value, dict) or set(value) - set(DAEMONS):
++        raise ValueError('Overrides must map supported daemon names to YAML mappings')
++    def validate(node, depth=0):
++        if depth > 24: raise ValueError('Overrides are nested too deeply')
++        if isinstance(node, dict):
++            for child in node.values(): validate(child, depth+1)
++        elif isinstance(node, list):
++            for child in node: validate(child, depth+1)
++        elif isinstance(node,float) and not math.isfinite(node):
++            raise ValueError('Non-finite numbers are not supported')
++        elif node is not None and type(node) not in (str, int, float, bool):
++            raise ValueError('Unsupported YAML value')
++    validate(value)
++    for daemon, patch in value.items():
++        if not isinstance(patch, dict): raise ValueError('Each daemon override must be a mapping')
++        if isinstance(patch.get('udm'), dict) and 'hnet' in patch['udm']:
++            raise ValueError('Manage Hnet keys through the Hnet page')
++    return value
++
++def merge(base, patch):
++    """Mappings merge; lists/scalars replace; mapping null removes a key."""
++    result = copy.deepcopy(base) if isinstance(base, dict) else {}
++    for key, value in patch.items():
++        if value is None: result.pop(key, None)
++        elif isinstance(value, dict): result[key] = merge(result.get(key), value)
++        else: result[key] = copy.deepcopy(value)
++    return result
++
++def undo(before, after, current):
++    """Remove the previous overlay, preserving unrelated external edits."""
++    if before == after: return copy.deepcopy(current)
++    if current == after: return copy.deepcopy(before)
++    if all(isinstance(v, dict) for v in (before, after, current)):
++        result = copy.deepcopy(current)
++        for key in set(before) | set(after):
++            b,a,c = before.get(key,MISSING),after.get(key,MISSING),current.get(key,MISSING)
++            if b == a: continue
++            if c == a:
++                if b is MISSING: result.pop(key,None)
++                else: result[key] = copy.deepcopy(b)
++            elif all(isinstance(v,dict) for v in (b,a,c)):
++                result[key] = undo(b,a,c)
++            else: raise ValueError('An overridden setting was edited outside OPNcell; restore it before applying')
++        return result
++    raise ValueError('An overridden setting was edited outside OPNcell; restore it before applying')
++
++def pool_network(value):
++    try: network = ipaddress.IPv4Network(value, strict=True)
++    except ValueError: raise ValueError('UE pool must be a canonical IPv4 CIDR, for example 10.45.0.0/16') from None
++    if network.prefixlen > 30 or network.overlaps(ipaddress.ip_network('127.0.0.0/8')) or network.overlaps(ipaddress.ip_network('169.254.0.0/16')) or int(network.network_address) < 16777216 or int(network.broadcast_address) >= 3758096384:
++        raise ValueError('UE pool must be a usable unicast IPv4 network with at least two host addresses')
++    return network
++
++def session_row(doc, daemon):
++    rows = doc.get(daemon, {}).get('session', [])
++    if not isinstance(rows,list): raise ValueError(daemon + ' session settings must be a list')
++    ipv4 = [row for row in rows if isinstance(row,dict) and ipaddress.ip_network(row.get('subnet',''),strict=False).version == 4]
++    if len(ipv4) != 1:
++        raise ValueError('UE pool editing requires exactly one IPv4 session in both SMF and UPF; multiple DNN pools need explicit per-pool management')
++    return ipv4[0]
++
++class ConfigurationManager:
++    def __init__(self, root=Path('/')):
++        self.root = Path(root)
++        self.directory = self.root/'usr/local/etc/open5gs'
++        self.storage = self.root/'var/db/opncell/yaml-overrides'
++        self.config = self.root/'conf/config.xml'
++
++    def read(self):
++        documents = {}
++        for name in DAEMONS:
++            path = self.directory/(name+'.yaml')
++            if path.is_file() and not path.is_symlink():
++                doc=yaml.safe_load(path.read_text())
++                if not isinstance(doc,dict):raise ValueError('Invalid configuration: '+name)
++                documents[name]=doc
++        return documents
++
++    def current_pool(self):
++        docs=self.read();row=session_row(docs['upf'],'upf')
++        return str(ipaddress.ip_network(row['subnet'],strict=False))
++
++    def plan(self, general):
++        from reconfigure import render
++        docs=self.read();patches=parse_overrides(general.get('yaml_overrides',''))
++        state_path=self.storage/'state.json'
++        old=json.loads(state_path.read_text()) if state_path.exists() else {}
++        restored=copy.deepcopy(docs)
++        for name, values in old.items():
++            if name not in docs:raise ValueError('A previously overridden YAML file is missing: '+name)
++            restored[name]=undo(values['before'],values['after'],docs[name])
++        managed=render(general,restored)
++        restored.update(managed)
++        baseline=copy.deepcopy(restored)
++        for name, patch in patches.items():
++            if name not in restored:raise ValueError('Missing daemon configuration: '+name)
++            restored[name]=merge(restored[name],patch)
++            if not isinstance(restored[name].get(name),dict):raise ValueError('Override removed the daemon root: '+name)
++        pool=general.get('ue_pool','').strip()
++        gateway=None;interface=None
++        # Pool is managed separately; conflicting advanced session overrides are rejected.
++        if pool:
++            for name in ('smf','upf'):
++                patch=patches.get(name,{}).get(name,{})
++                if isinstance(patch,dict) and 'session' in patch:
++                    raise ValueError('Use UE address pool CIDR instead of overriding SMF/UPF session lists')
++        if pool:
++            network=pool_network(pool);gateway=str(network.network_address+1)
++            xml=ET.parse(self.config).getroot()
++            interfaces=xml.find('interfaces')
++            candidates=[n for n in interfaces if n.findtext('if')=='epc0'] if interfaces is not None else []
++            if len(candidates)!=1:raise ValueError('Exactly one saved EPC interface assigned to epc0 is required')
++            interface=candidates[0].tag
++            for node in interfaces:
++                if node.tag==interface:continue
++                ip=node.findtext('ipaddr','');mask=node.findtext('subnet','32')
++                try:other=ipaddress.IPv4Network(ip+'/'+mask,strict=False)
++                except ValueError:continue
++                if network.overlaps(other):raise ValueError('UE pool overlaps interface '+node.tag)
++            for vip in xml.findall('./virtualip/vip'):
++                try:other=ipaddress.IPv4Network(vip.findtext('subnet','')+'/'+vip.findtext('subnet_bits','32'),strict=False)
++                except ValueError:continue
++                if network.overlaps(other):raise ValueError('UE pool overlaps a configured virtual IP')
++            if self.root == Path('/'):
++                result=subprocess.run(['/sbin/ifconfig','-a'],capture_output=True,text=True,timeout=10,check=True)
++                device=None
++                for line in result.stdout.splitlines():
++                    if line and not line[0].isspace():device=line.split(':',1)[0]
++                    match=re.search(r'inet ([0-9.]+).*netmask (0x[0-9a-f]+)',line)
++                    if match and device not in ('epc0','tun0','lo0'):
++                        bits=bin(int(match[2],16)).count('1')
++                        live=ipaddress.ip_network(match[1]+'/'+str(bits),strict=False)
++                        if network.overlaps(live):raise ValueError('UE pool overlaps active interface '+str(device))
++            for route in xml.findall('./staticroutes/route'):
++                try:other=ipaddress.IPv4Network(route.findtext('network',''),strict=False)
++                except ValueError:continue
++                if other.prefixlen and network.overlaps(other):raise ValueError('UE pool overlaps a configured static route')
++            for name in ('smf','upf'):
++                row=session_row(restored[name],name)
++                if 'range' in row or 'range' in row.get('pool',{}):
++                    raise ValueError('Remove explicit session allocation ranges before changing the managed UE pool')
++                row['subnet']=str(network);row['gateway']=gateway
++        changed={name:doc for name,doc in restored.items() if doc!=docs[name]}
++        state=hashlib.sha256(json.dumps({'general':general,'documents':docs,'overlay':old,'xml':hashlib.sha256(self.config.read_bytes()).hexdigest()},sort_keys=True,default=str).encode()).hexdigest()
++        diff=''
++        for name,doc in changed.items():
++            diff+=''.join(difflib.unified_diff(yaml.safe_dump(docs[name],sort_keys=False).splitlines(True),yaml.safe_dump(doc,sort_keys=False).splitlines(True),fromfile=name+'.yaml (current)',tofile=name+'.yaml (proposed)'))
++        if pool:
++            diff+='\nSaved EPC interface '+interface+': '+gateway+'/32; UE pool '+pool+'\n'
++        overlay={name:{'before':baseline[name],'after':restored[name]} for name in patches}
++        return {'result':'preview','state':state,'diff':diff or 'No YAML changes','pool':pool,'gateway':gateway,'interface':interface,'documents':changed,'overlay':overlay}
++
++    def apply(self,general,expected=None):
++        os.umask(0o077);self.storage.mkdir(mode=0o700,parents=True,exist_ok=True)
++        with (self.storage/'lock').open('a') as lock:
++            fcntl.flock(lock,fcntl.LOCK_EX)
++            plan=self.plan(general)
++            if expected and plan['state']!=expected:raise ValueError('Configuration changed since preview; preview again')
++            token=str(int(time.time()))+'-'+uuid.uuid4().hex
++            backup=self.storage/token;backup.mkdir(mode=0o700)
++            originals={name:(self.directory/(name+'.yaml')).read_text() for name in plan['documents']}
++            old_state=(self.storage/'state.json').read_text() if (self.storage/'state.json').exists() else None
++            old_applied=(self.storage/'applied.json').read_text() if (self.storage/'applied.json').exists() else None
++            (backup/'before.json').write_text(json.dumps({'files':originals,'state':old_state,'applied':old_applied}))
++            try:
++                for name,doc in plan['documents'].items():replace_yaml(self.directory/(name+'.yaml'),doc)
++                tmp=self.storage/'state.next';tmp.write_text(json.dumps(plan['overlay']));os.replace(tmp,self.storage/'state.json')
++                tmp=self.storage/'applied.next';tmp.write_text(json.dumps(general));os.replace(tmp,self.storage/'applied.json')
++            except Exception:
++                self.rollback(token);raise
++            return {'result':'rendered','transaction':token,'gateway':plan['gateway'],'interface':plan['interface'],'previous_general':json.loads(old_applied) if old_applied else None}
++
++    def rollback(self,token):
++        if not re.fullmatch(r'[0-9]+-[0-9a-f]{32}',token):raise ValueError('Invalid recovery transaction')
++        backup=self.storage/token;before=json.loads((backup/'before.json').read_text())
++        for name,text in before['files'].items():
++            path=self.directory/(name+'.yaml');metadata=path.stat()
++            with tempfile.NamedTemporaryFile(mode='w',dir=path.parent,prefix='.opncell-restore-',delete=False) as out:
++                temporary=out.name
++                try:
++                    out.write(text);out.flush();os.fchown(out.fileno(),metadata.st_uid,metadata.st_gid)
++                    os.fchmod(out.fileno(),stat.S_IMODE(metadata.st_mode));os.fsync(out.fileno())
++                    os.replace(temporary,path)
++                finally:
++                    if os.path.exists(temporary):os.unlink(temporary)
++        state=self.storage/'state.json'
++        if before['state'] is None:state.unlink(missing_ok=True)
++        else:
++            tmp=self.storage/'state.next';tmp.write_text(before['state']);os.replace(tmp,state)
++        applied=self.storage/'applied.json'
++        if before.get('applied') is None:applied.unlink(missing_ok=True)
++        else:
++            tmp=self.storage/'applied.next';tmp.write_text(before['applied']);os.replace(tmp,applied)
++        return {'result':'restored'}
++
++def main():
++    try:
++        path=sys.argv[1]
++        if not re.fullmatch('/tmp/opncell-config-[a-zA-Z0-9]+',path):raise ValueError('Invalid request path')
++        fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW)
++        with os.fdopen(fd) as stream:
++            info=os.fstat(stream.fileno())
++            if not stat.S_ISREG(info.st_mode) or info.st_mode&0o077:raise ValueError('Private request file required')
++            data=stream.read(262145)
++        if len(data)>262144:raise ValueError('Request too large')
++        req=json.loads(data);manager=ConfigurationManager();op=req['operation']
++        if op=='preview':
++            result=manager.plan(req['general']);result.pop('documents');result.pop('overlay')
++        elif op=='apply':result=manager.apply(req['general'],req.get('state'))
++        elif op=='rollback':result=manager.rollback(req['transaction'])
++        elif op=='pool':result={'result':'ok','pool':manager.current_pool()}
++        else:raise ValueError('Invalid configuration operation')
++        print(json.dumps(result))
++    except Exception as error:
++        print(json.dumps({'result':'failed','message':str(error)}))
++if __name__=='__main__':main()
+--- a/opnsense/scripts/opncell/configure_epc_pool.py
++++ b/opnsense/scripts/opncell/configure_epc_pool.py
+@@ -0,0 +1,43 @@
++#!/usr/local/bin/python3
++"""Synchronize the UPF-created EPC endpoint with the saved managed UE pool."""
++import ipaddress
++import json
++from pathlib import Path
++import subprocess
++import xml.etree.ElementTree as ET
++import yaml
++from configuration_manager import pool_network, session_row
++
++def configure(root=Path('/'), run=subprocess.run):
++    config=ET.parse(root/'conf/config.xml').getroot()
++    pool=config.findtext('./OPNsense/opncell/general/ue_pool','').strip()
++    if not pool:return {'result':'ok','message':'Existing unmanaged EPC address retained'}
++    network=pool_network(pool);gateway=str(network.network_address+1)
++    epc=[node for node in config.find('interfaces') if node.findtext('if')=='epc0']
++    if len(epc)!=1 or epc[0].findtext('ipaddr')!=gateway or epc[0].findtext('subnet')!='32':
++        raise ValueError('Saved EPC endpoint does not match the managed UE pool')
++    doc=yaml.safe_load((root/'usr/local/etc/open5gs/upf.yaml').read_text())
++    row=session_row(doc,'upf')
++    if row.get('gateway')!=gateway or row.get('subnet')!=str(network):
++        raise ValueError('UPF session settings do not match the managed UE pool')
++    def command(args):
++        result=run(args,capture_output=True,text=True,timeout=15)
++        if result.returncode:raise ValueError('EPC configuration command failed: '+args[0])
++        return result.stdout
++    command(['/sbin/ifconfig','epc0','inet',gateway,gateway,'netmask','255.255.255.255'])
++    routes=command(['/usr/bin/netstat','-rn','-f','inet'])
++    found=False
++    for line in routes.splitlines():
++        fields=line.split()
++        if not fields:continue
++        try:destination=ipaddress.ip_network(fields[0],strict=False)
++        except ValueError:continue
++        if destination==network:
++            if 'epc0' not in fields:raise ValueError('UE pool route belongs to another interface')
++            found=True
++    if not found:command(['/sbin/route','add','-net',str(network),'-iface','epc0'])
++    return {'result':'ok','pool':str(network),'endpoint':gateway+'/32'}
++
++if __name__=='__main__':
++    try:print(json.dumps(configure()))
++    except Exception as error:print(json.dumps({'result':'failed','message':str(error)}));raise SystemExit(1)

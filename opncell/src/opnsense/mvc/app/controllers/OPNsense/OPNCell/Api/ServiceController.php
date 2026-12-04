@@ -41,7 +41,7 @@ use Phalcon\Messages\Message;
 
 /**
  * Class ServiceController
- * @package OPNsense\OPNCore
+ * @package OPNsense\OPNCell
  */
 class ServiceController extends ApiControllerBase
 {
@@ -164,36 +164,132 @@ class ServiceController extends ApiControllerBase
         ] : ['result' => 'applied'];
     }
 
+    private function configurationRequest(array $request): array
+    {
+        $file = tempnam('/tmp', 'opncell-config-');
+        if ($file === false) {
+            return ['result' => 'failed', 'message' => 'Unable to prepare configuration request'];
+        }
+        try {
+            chmod($file, 0600);
+            $payload = json_encode($request, JSON_THROW_ON_ERROR);
+            if (strlen($payload) > 262144 || file_put_contents($file, $payload) !== strlen($payload)) {
+                return ['result' => 'failed', 'message' => 'Configuration request is too large'];
+            }
+            $response = (new Backend())->configdpRun('opncell configuration', [$file]);
+            return json_decode((string)$response, true) ?? ['result' => 'failed', 'message' => 'Configuration backend did not respond'];
+        } finally {
+            unlink($file);
+        }
+    }
+
+    public function currentYamlAction($network = null): array
+    {
+        if (!is_string($network) || !isset($this->serviceMapping[$network])) { return ['result' => 'failed', 'message' => 'Select a deployment type']; }
+        return $this->configurationRequest(['operation' => 'editor', 'network' => $network]);
+    }
+
+    public function editorChangesAction(): array
+    {
+        if (!$this->request->isPost()) { return ['result' => 'failed', 'message' => 'POST required']; }
+        $network = $this->request->getPost('network', null, '');
+        if (!is_string($network) || !isset($this->serviceMapping[$network])) { return ['result' => 'failed', 'message' => 'Invalid deployment type']; }
+        return $this->configurationRequest(['operation' => 'editorChanges', 'network' => $network,
+            'text' => $this->request->getPost('text', null, ''),
+            'state' => $this->request->getPost('state', null, '')]);
+    }
+
+    public function yamlSchemaAction(): array
+    {
+        return $this->configurationRequest(['operation' => 'schema']);
+    }
+
+    public function validateYamlAction(): array
+    {
+        if (!$this->request->isPost()) { return ['result' => 'failed', 'message' => 'POST required']; }
+        $text = $this->request->getPost('text', null, '');
+        if (!is_string($text) || strlen($text) > 131072) {
+            return ['result' => 'failed', 'message' => 'YAML overrides must be at most 128 KiB'];
+        }
+        return $this->configurationRequest(['operation' => 'editorLint', 'text' => $text]);
+    }
+
+    public function poolAction(): array
+    {
+        return $this->configurationRequest(['operation' => 'pool']);
+    }
+
+    public function previewAction($network): array
+    {
+        if (!$this->request->isPost() || !isset($this->serviceMapping[$network])) {
+            return ['result' => 'failed', 'message' => 'Invalid preview request'];
+        }
+        $general = (new General())->getNodes();
+        $general['network'] = $network;
+        return $this->configurationRequest(['operation' => 'preview', 'general' => $general]);
+    }
+
     public function reconfigureActAction($network): array
     {
         if (!$this->request->isPost() || !isset($this->serviceMapping[$network])) {
             return ['result' => 'failed', 'message' => 'Invalid network apply request'];
         }
+        $this->throwReadOnly();
+        Config::getInstance()->lock();
         $backend = new Backend();
-        $result = $this->saveNetworkSettings($network, $backend);
-        if ($result['result'] !== 'saved') {
-            return $result;
+        $model = new General();
+        $previous = $model->getNodes();
+        $previousNetwork = null;
+        foreach (array_keys($this->serviceMapping) as $mode) {
+            if (($previous[$mode] ?? '0') === '1') { $previousNetwork = $mode; }
         }
-
-        $template = trim((string)$backend->configdpRun('template reload', ['OPNsense/OPNCell']));
-        if ($template !== 'OK') {
-            return ['result' => 'failed', 'message' => 'Could not render service enablement'];
+        $general = $previous;
+        $general['network'] = $network;
+        $result = $this->configurationRequest(['operation' => 'apply', 'general' => $general,
+            'state' => $this->request->getPost('state', null, '')]);
+        if (($result['result'] ?? '') !== 'rendered') { return $result; }
+        $config = Config::getInstance();
+        $epc = null;
+        $oldEndpoint = null;
+        try {
+            if (!empty($result['interface'])) {
+                $epc = $config->object()->interfaces->{$result['interface']};
+                if ((string)$epc->if !== 'epc0') { throw new Exception('EPC assignment changed during apply'); }
+                $oldEndpoint = [(string)$epc->ipaddr, (string)$epc->subnet];
+                $epc->ipaddr = $result['gateway'];
+                $epc->subnet = '32';
+            }
+            foreach (array_keys($this->serviceMapping) as $mode) {
+                $model->setNodes([$mode => $mode === $network ? '1' : '0']);
+            }
+            $model->serializeToConfig();
+            $config->save();
+            if (trim((string)$backend->configdpRun('template reload', ['OPNsense/OPNCell'])) !== 'OK') {
+                throw new Exception('Could not render service enablement');
+            }
+            if (!str_contains((string)$backend->configdRun('mongod status'), 'is running')) { $backend->configdRun('mongod start'); }
+            if (!str_contains((string)$backend->configdRun('mongod status'), 'is running')) { throw new Exception('MongoDB did not start'); }
+            $runtime = $this->manageNetworkServices($network, $backend);
+            if ($runtime['result'] !== 'applied') { throw new Exception($runtime['message']); }
+            $endpoint = json_decode((string)$backend->configdRun('opncell epcPool'), true);
+            if (($endpoint['result'] ?? '') !== 'ok') { throw new Exception($endpoint['message'] ?? 'Could not configure EPC endpoint'); }
+            $boot = json_decode((string)$backend->configdpRun('opncell verifyBoot', [$network]), true);
+            if (($boot['result'] ?? '') !== 'verified') { throw new Exception($boot['message'] ?? 'Boot settings could not be verified'); }
+            return ['result' => 'applied'];
+        } catch (\Throwable $error) {
+            $restored = $this->configurationRequest(['operation' => 'rollback', 'transaction' => $result['transaction']]);
+            if ($epc !== null && $oldEndpoint !== null) { $epc->ipaddr = $oldEndpoint[0]; $epc->subnet = $oldEndpoint[1]; }
+            // Draft form values may differ from the configuration that was active.
+            $recovered = $result['previous_general'] ?? $previous;
+            if (empty($result['previous_general'])) { $recovered['ue_pool'] = ''; }
+            foreach (array_keys($this->serviceMapping) as $mode) { $recovered[$mode] = $previous[$mode] ?? '0'; }
+            $model->setNodes($recovered); $model->serializeToConfig(); $config->save();
+            $backend->configdpRun('template reload', ['OPNsense/OPNCell']);
+            $recovery = $previousNetwork !== null ? $this->manageNetworkServices($previousNetwork, $backend) : ['result' => 'failed'];
+            return ['result' => 'failed', 'message' => $error->getMessage() .
+                (($restored['result'] ?? '') === 'restored' && $recovery['result'] === 'applied'
+                    ? '. Previous YAML, EPC endpoint and topology restored.' : '. Recovery needs attention; private configuration backup retained.')];
         }
-        if (!str_contains((string)$backend->configdRun('mongod status'), 'is running')) {
-            $backend->configdRun('mongod start');
-        }
-        if (!str_contains((string)$backend->configdRun('mongod status'), 'is running')) {
-            return ['result' => 'failed', 'message' => 'MongoDB did not start'];
-        }
-        $runtime = $this->manageNetworkServices($network, $backend);
-        if ($runtime['result'] !== 'applied') {
-            return $runtime;
-        }
-        $boot = json_decode((string)$backend->configdpRun('opncell verifyBoot', [$network]), true);
-        if (($boot['result'] ?? '') !== 'verified') {
-            return ['result' => 'failed', 'message' => $boot['message'] ?? 'Services started, but boot settings could not be verified'];
-        }
-        return ['result' => 'applied'];
     }
 
     private function validateGeneral($mdlGeneral)
@@ -243,20 +339,10 @@ class ServiceController extends ApiControllerBase
             return ['result' => 'failed', 'validations' => $validations];
         }
 
-        // Every activation path renders YAML, including direct requests from Hnet.
-        if ($backend !== null) {
-            $general = $model->getNodes();
-            $general['network'] = $network;
-            $payload = base64_encode(json_encode(['general' => $general], JSON_THROW_ON_ERROR));
-            $response = $backend->configdpRun('opncell loadConfiguration', [$payload]);
-            if ((json_decode((string)$response, true)['result'] ?? '') !== 'rendered') {
-                return ['result' => 'failed', 'message' => 'Could not write Open5GS configuration'];
-            }
-            foreach (array_keys($this->serviceMapping) as $mode) {
-                $model->setNodes([$mode => $mode === $network ? '1' : '0']);
-            }
-        }
-
+        $candidate = $model->getNodes();
+        $candidate['network'] = $network;
+        $preview = $this->configurationRequest(['operation' => 'preview', 'general' => $candidate]);
+        if (($preview['result'] ?? '') !== 'preview') { return $preview; }
         $model->serializeToConfig();
         Config::getInstance()->save();
         return ['result' => 'saved'];

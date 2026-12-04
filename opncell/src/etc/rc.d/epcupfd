@@ -39,17 +39,24 @@ epcupfd_start(){
         if ifconfig | grep -q tun0; then
            ifconfig tun0 name epc0 > /dev/null 2>&1
         fi
+        /usr/local/bin/python3.12 /usr/local/opnsense/scripts/opncell/configure_epc_pool.py || return 1
 }
 
 epcupfd_stop(){
-        echo "Starting open5gs-${service_name} daemon"
-            pid=$(pgrep open5gs-upfd)
-    	    kill -9 ${pid}
-            rm /var/run/epc/epcupfd.pid
-             if ifconfig | grep -q epc0; then
-               ifconfig epc0 name tun0 > /dev/null 2>&1
-             fi
-          
+        echo "Stopping open5gs-${service_name} daemon"
+        for pid in $(pgrep -x open5gs-upfd); do
+            kill -TERM "$pid" 2>/dev/null || continue
+            remaining=10
+            while kill -0 "$pid" 2>/dev/null && [ "$remaining" -gt 0 ]; do
+                sleep 1
+                remaining=$((remaining - 1))
+            done
+            # Confirm identity again before escalating a process that did not exit.
+            if pgrep -x open5gs-upfd | grep -qx "$pid"; then
+                kill -KILL "$pid" 2>/dev/null || return 1
+            fi
+        done
+        rm -f /var/run/epc/epcupfd.pid
 }
 
 run_rc_command "$1"

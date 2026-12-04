@@ -15,8 +15,6 @@ etc/rc.d/epcsmfd
 etc/rc.d/epcudmd
 etc/rc.d/epcudrd
 etc/rc.d/epcupfd
-etc/rc.d/mongod_custom
-etc/rc.d/mongodb_custom.conf
 etc/rc.d/startmmed.sh
 opnsense/mvc/app/controllers/OPNsense/OPNCell/Api/BulkController.php
 opnsense/mvc/app/controllers/OPNsense/OPNCell/Api/FileUploadService.php
@@ -66,6 +64,10 @@ opnsense/mvc/app/views/OPNsense/OPNCell/log.volt
 opnsense/mvc/app/views/OPNsense/OPNCell/user.volt
 opnsense/mvc/app/views/OPNsense/OPNCell/hnet_management.volt
 opnsense/scripts/opncell/atomic_yaml.py
+opnsense/scripts/opncell/configuration_manager.py
+opnsense/scripts/opncell/configure_epc_pool.py
+opnsense/scripts/opncell/yaml_schema.py
+opnsense/scripts/opncell/open5gs-overrides.schema.json
 opnsense/scripts/opncell/deleteUser.py
 opnsense/scripts/opncell/editSingleService.py
 opnsense/scripts/opncell/epcamfd_setup.sh
@@ -85,7 +87,6 @@ opnsense/scripts/opncell/epcudmd_setup.sh
 opnsense/scripts/opncell/epcudrd_setup.sh
 opnsense/scripts/opncell/epcupfd_setup.sh
 opnsense/scripts/opncell/generate_hnet.py
-opnsense/scripts/opncell/genericInstall.sh
 opnsense/scripts/opncell/getUser.py
 opnsense/scripts/opncell/hss.sh
 opnsense/scripts/opncell/install_vips.php
@@ -95,7 +96,6 @@ opnsense/scripts/opncell/opncell_db.sh
 opnsense/scripts/opncell/processNames.py
 opnsense/scripts/opncell/reconfigure.py
 opnsense/scripts/opncell/saveUsers.py
-opnsense/scripts/opncell/setup.sh
 opnsense/scripts/opncell/showUsers.py
 opnsense/scripts/opncell/showUsersFiltered.py
 opnsense/scripts/opncell/startMongo.sh
@@ -178,3 +178,5 @@ opnsense/mvc/app/views/OPNsense/OPNCell/diagnostics.volt
 opnsense/scripts/opncell/export_subscribers.py
 opnsense/scripts/opncell/read_subscriber.py
 share/opncell/installer/upgrade-cellular.py
+www/js/opncell/yaml-editor.js
+www/js/opncell/yaml-editor.LICENSES.txt

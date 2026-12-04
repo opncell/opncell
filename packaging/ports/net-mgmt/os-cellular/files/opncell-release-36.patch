@@ -1,0 +1,20 @@
+--- a/opnsense/mvc/app/views/OPNsense/OPNCell/general.volt
++++ b/opnsense/mvc/app/views/OPNsense/OPNCell/general.volt
+@@ -1,4 +1,4 @@
+-<script src="/js/opncell/yaml-editor.js"></script>
++<script src="/js/opncell/yaml-editor.js?v=36"></script>
+ <!-- Navigation bar -->
+ <ul class="nav nav-tabs" data-tabs="tabs" id="maintabs">
+     <li class="active"><a data-toggle="tab" href="#networks">{{ lang._('Network') }}</a></li>
+--- a/opnsense/scripts/opncell/yaml_schema.py
++++ b/opnsense/scripts/opncell/yaml_schema.py
+@@ -39,6 +39,9 @@
+         if data is None:
+             if deletion:return
+             issue(path, 'Null is only supported for deleting mapping keys'); return
++        # Older OPNcell renderers emitted quoted decimal capacity limits.
++        if len(path) >= 3 and path[-3:-1] == ('global', 'max') and path[-1] in ('ue', 'peer') and isinstance(data, str) and data.isascii() and data.isdecimal():
++            data = int(data)
+         allowed = spec.get('type', [])
+         allowed = [allowed] if isinstance(allowed, str) else allowed
+         if allowed and not any(types[t](data) for t in allowed):

@@ -1,7 +1,7 @@
 <model>
     <mount>//OPNsense/opncell/general</mount>
     <description>EPC configuration</description>
-    <version>1.0.3</version>
+    <version>1.0.4</version>
     <items>
         <mcc type="NumericField">
             <Required>Y</Required>
@@ -25,7 +25,7 @@
         </tac>
         <network_name type="TextField">
             <Required>Y</Required>
-            <default>OPNCore</default>
+            <default>OPNcell</default>
             <mask>/^([0-9a-zA-Z._\- ]){1,99}$/</mask>
             <ValidationMessage>
                 The name should be 1 to 99 characters and contain only alphanumeric characters,
@@ -48,6 +48,13 @@
             <MinimumValue>1</MinimumValue>
             <MaximumValue>255</MaximumValue>
         </sst>
+        <ue_pool type="TextField">
+            <Required>N</Required>
+            <ValidationMessage>Enter a canonical IPv4 UE pool CIDR.</ValidationMessage>
+        </ue_pool>
+        <yaml_overrides type="TextField">
+            <Required>N</Required>
+        </yaml_overrides>
         <ue type="NumericField">
             <Required>Y</Required>
             <default>1024</default>

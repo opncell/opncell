@@ -1,0 +1,32 @@
+--- a/opnsense/mvc/app/views/OPNsense/OPNCell/general.volt
++++ b/opnsense/mvc/app/views/OPNsense/OPNCell/general.volt
+@@ -1,4 +1,4 @@
+-<script src="/js/opncell/yaml-editor.js?v=47"></script>
++<script src="/js/opncell/yaml-editor.js?v=48"></script>
+ <!-- Navigation bar -->
+ <ul class="nav nav-tabs" data-tabs="tabs" id="maintabs">
+     <li class="active"><a data-toggle="tab" href="#networks">{{ lang._('Network') }}</a></li>
+@@ -118,13 +118,19 @@
+                 const panel = $('<td colspan="3" style="padding:16px 12px"></td>');
+                 row.empty().append(panel);
+                 const heading = $('[id="control_label_general.ue_pool"]').clone(false).removeAttr('id').empty().css('margin', '8px 0 12px');
+-                const help = $('<a href="#" class="showhelp" aria-label="Configuration editor help" aria-expanded="false" aria-controls="yaml-editor-help"><i class="fa fa-info-circle" aria-hidden="true"></i></a>');
+-                const helpText = $('<p id="yaml-editor-help" class="help-block hidden" hidden></p>').text('Edit the current YAML below. Changes are validated and previewed before Apply; only your edits become persistent overrides. Hnet keys are managed on the Hnet page.');
++                const help = $('<a href="#" id="help_for_general.yaml_overrides" class="showhelp" aria-label="Configuration editor help" aria-expanded="false" aria-controls="yaml-editor-help"><i class="fa fa-info-circle" aria-hidden="true"></i></a>');
++                const helpText = $('<div id="yaml-editor-help" class="help-block hidden" data-for="help_for_general.yaml_overrides"></div>').text('Edit the current YAML below. Changes are validated and previewed before Apply; only your edits become persistent overrides. Hnet keys are managed on the Hnet page.');
+                 help.on('click', function (event) {
+                     event.preventDefault();
+-                    const expanded = help.attr('aria-expanded') !== 'true';
+-                    help.attr('aria-expanded', String(expanded)); helpText.prop('hidden', !expanded).toggleClass('hidden', !expanded);
++                    helpText.toggleClass('hidden show');
+                 });
++                const syncHelpState = function () {
++                    help.attr('aria-expanded', String(!helpText.hasClass('hidden')));
++                };
++                const fullHelp = $('#show_all_help_frm_general_settings').hasClass('fa-toggle-on');
++                helpText.toggleClass('hidden', !fullHelp).toggleClass('show', fullHelp);
++                syncHelpState();
++                new MutationObserver(syncHelpState).observe(helpText[0], {attributes:true, attributeFilter:['class']});
+                 heading.append(help, document.createTextNode(' '), $('<b style="margin-left:2px"></b>').text('Active daemon configurations'));
+                 panel.append(heading, helpText);
+                 panel.append(overridesField);

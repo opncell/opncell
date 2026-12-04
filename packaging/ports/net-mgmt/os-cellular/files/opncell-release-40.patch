@@ -1,0 +1,21 @@
+--- a/opnsense/mvc/app/views/OPNsense/OPNCell/general.volt
++++ b/opnsense/mvc/app/views/OPNsense/OPNCell/general.volt
+@@ -1,4 +1,4 @@
+-<script src="/js/opncell/yaml-editor.js?v=39"></script>
++<script src="/js/opncell/yaml-editor.js?v=40"></script>
+ <!-- Navigation bar -->
+ <ul class="nav nav-tabs" data-tabs="tabs" id="maintabs">
+     <li class="active"><a data-toggle="tab" href="#networks">{{ lang._('Network') }}</a></li>
+@@ -119,10 +119,10 @@
+                 row.empty().append(panel);
+                 const heading = $('<h4></h4>');
+                 const help = $('<button type="button" class="btn btn-link" aria-label="Configuration editor help" aria-expanded="false" aria-controls="yaml-editor-help" style="padding:0 6px"><i class="fa fa-info-circle text-danger" aria-hidden="true"></i></button>');
+-                const helpText = $('<p id="yaml-editor-help" class="help-block" hidden></p>').text('Edit the current YAML below. Changes are validated and previewed before Apply; only your edits become persistent overrides. Hnet keys are managed on the Hnet page.');
++                const helpText = $('<p id="yaml-editor-help" class="help-block hidden" hidden></p>').text('Edit the current YAML below. Changes are validated and previewed before Apply; only your edits become persistent overrides. Hnet keys are managed on the Hnet page.');
+                 help.on('click', function () {
+                     const expanded = help.attr('aria-expanded') !== 'true';
+-                    help.attr('aria-expanded', String(expanded)); helpText.prop('hidden', !expanded);
++                    help.attr('aria-expanded', String(expanded)); helpText.prop('hidden', !expanded).toggleClass('hidden', !expanded);
+                 });
+                 heading.append(help, document.createTextNode('Active daemon configurations'));
+                 panel.append(heading, helpText);

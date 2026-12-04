@@ -1,0 +1,21 @@
+--- a/opnsense/mvc/app/views/OPNsense/OPNCell/general.volt
++++ b/opnsense/mvc/app/views/OPNsense/OPNCell/general.volt
+@@ -1,4 +1,4 @@
+-<script src="/js/opncell/yaml-editor.js?v=46"></script>
++<script src="/js/opncell/yaml-editor.js?v=47"></script>
+ <!-- Navigation bar -->
+ <ul class="nav nav-tabs" data-tabs="tabs" id="maintabs">
+     <li class="active"><a data-toggle="tab" href="#networks">{{ lang._('Network') }}</a></li>
+@@ -290,9 +290,10 @@
+ 
+         function stripeVisibleRows() {
+             const table = $('#frm_general_settings table.table-striped').first();
+-            const shade = table.find('tbody > tr').first().css('background-color') || '#f9f9f9';
++            let shade = table.find('tbody > tr').first().children('td').first().css('background-color');
++            if (!shade || shade === 'transparent' || shade === 'rgba(0, 0, 0, 0)' || shade === 'rgb(255, 255, 255)') shade = '#f9f9f9';
+             table.find('tbody > tr[id^="row_general."]').filter(':visible').each(function (index) {
+-                $(this).css('background-color', index % 2 === 0 ? shade : 'transparent');
++                $(this).children('td').css('background-color', index % 2 === 1 ? shade : '#fff');
+             });
+         }
+ 

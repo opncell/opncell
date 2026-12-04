@@ -33,7 +33,7 @@
             <div id="hnet_transfer_message" role="status" class="alert" hidden></div>
         </div>
         <div class="modal-footer">
-            <button id="hnet_bundle_preview" type="button" class="btn btn-default hnet-import-only">{{ lang._('Preview import') }}</button>
+            <button id="hnet_bundle_preview" type="button" class="btn btn-primary hnet-import-only" style="font-weight:700">{{ lang._('Preview import') }}</button>
             <button id="hnet_bundle_apply" type="button" class="btn btn-primary" disabled>{{ lang._('Import keys') }}</button>
             <button id="hnet_bundle_download" type="button" class="btn btn-primary hnet-export-only">{{ lang._('Download encrypted bundle') }}</button>
             <button type="button" class="btn btn-default" data-dismiss="modal">{{ lang._('Close') }}</button>

@@ -1,0 +1,24 @@
+--- a/opnsense/mvc/app/views/OPNsense/OPNCell/general.volt
++++ b/opnsense/mvc/app/views/OPNsense/OPNCell/general.volt
+@@ -1,4 +1,4 @@
+-<script src="/js/opncell/yaml-editor.js?v=49"></script>
++<script src="/js/opncell/yaml-editor.js?v=50"></script>
+ <!-- Navigation bar -->
+ <ul class="nav nav-tabs" data-tabs="tabs" id="maintabs">
+     <li class="active"><a data-toggle="tab" href="#networks">{{ lang._('Network') }}</a></li>
+@@ -133,6 +133,15 @@
+                 new MutationObserver(syncHelpState).observe(helpText[0], {attributes:true, attributeFilter:['class']});
+                 heading.append(help, document.createTextNode(' '), $('<b style="margin-left:2px"></b>').text('Deployment configurations'));
+                 panel.append(heading, helpText);
++                const alignEditorHelp = function () {
++                    const reference = $('[id="general.ue_pool"]');
++                    if (!reference.is(':visible')) return;
++                    const left = reference.offset().left - panel.offset().left - parseFloat(panel.css('padding-left'));
++                    helpText.css('margin-left', Math.max(0, left) + 'px');
++                };
++                alignEditorHelp();
++                $(window).on('resize.opncellEditorHelp', alignEditorHelp);
++                $('#maintabs a').on('shown.bs.tab', alignEditorHelp);
+                 panel.append(overridesField);
+                 $(overridesField).hide();
+                 const editorField = document.createElement('textarea');

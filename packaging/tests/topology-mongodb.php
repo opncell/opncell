@@ -1,17 +1,17 @@
 <?php
 namespace OPNsense\Base {
-    class ApiControllerBase { public $request; }
+    class ApiControllerBase { public $request; public function throwReadOnly() {} }
 }
 namespace OPNsense\Mvc {
     class Request {
         public function isPost() { return true; }
-        public function getPost($name) { return ['mcc'=>'001','mnc'=>'01','tac'=>'1']; }
+        public function getPost($name, $filter=null, $default=null) { return ['mcc'=>'001','mnc'=>'01','tac'=>'1']; }
     }
 }
 namespace OPNsense\Core {
     class Config {
         public static function getInstance() { return new self(); }
-        public function save() {}
+        public function save() {} public function lock() {}
     }
     class Backend {
         public static array $calls = [];
@@ -19,6 +19,7 @@ namespace OPNsense\Core {
         public static bool $boot = true;
         public function configdRun($command) {
             self::$calls[] = $command;
+            if ($command === 'opncell epcPool') return '{"result":"ok"}';
             [$name,$action] = explode(' ', $command);
             if ($action === 'status') {
                 return (self::$running[$name] ?? false) ? "$name is running" : "$name is not running";
@@ -27,7 +28,12 @@ namespace OPNsense\Core {
             return 'OK';
         }
         public function configdpRun($command, $parameters) {
-            if ($command === 'opncell loadConfiguration') return '{"result":"rendered"}';
+            if ($command === 'opncell configuration') {
+                $request=json_decode(file_get_contents($parameters[0]),true);
+                if ($request['operation']==='rollback') return '{"result":"restored"}';
+                if ($request['operation']==='preview') return '{"result":"preview","state":"example"}';
+                return '{"result":"rendered","transaction":"example"}';
+            }
             if ($command === 'opncell verifyBoot') return self::$boot ? '{"result":"verified"}' : '{"result":"failed","message":"Boot mismatch"}';
             return 'OK';
         }
@@ -70,7 +76,7 @@ namespace {
     }
     Backend::$boot = false;
     $result = applyTopology();
-    if ($result['result'] !== 'failed' || $result['message'] !== 'Boot mismatch') {
+    if ($result['result'] !== 'failed' || !str_starts_with($result['message'], 'Boot mismatch')) {
         throw new RuntimeException('Boot verification failure was not reported');
     }
     echo "SUCCESS: 3 topology/MongoDB lifecycle checks passed\n";

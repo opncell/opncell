@@ -1,0 +1,109 @@
+--- a/opnsense/mvc/app/views/OPNsense/OPNCell/general.volt
++++ b/opnsense/mvc/app/views/OPNsense/OPNCell/general.volt
+@@ -1,4 +1,4 @@
+-<script src="/js/opncell/yaml-editor.js?v=38"></script>
++<script src="/js/opncell/yaml-editor.js?v=39"></script>
+ <!-- Navigation bar -->
+ <ul class="nav nav-tabs" data-tabs="tabs" id="maintabs">
+     <li class="active"><a data-toggle="tab" href="#networks">{{ lang._('Network') }}</a></li>
+@@ -117,8 +117,15 @@
+                 const row = $(overridesField).closest('tr');
+                 const panel = $('<td colspan="3" style="padding:18px"></td>');
+                 row.empty().append(panel);
+-                panel.append($('<h4></h4>').text('Active daemon configurations'));
+-                panel.append($('<p class="text-muted"></p>').text('Edit the current YAML below. Changes are validated and previewed before Apply; only your edits become persistent overrides. Hnet keys are managed on the Hnet page.'));
++                const heading = $('<h4></h4>');
++                const help = $('<button type="button" class="btn btn-link" aria-label="Configuration editor help" aria-expanded="false" aria-controls="yaml-editor-help" style="padding:0 6px"><i class="fa fa-info-circle text-danger" aria-hidden="true"></i></button>');
++                const helpText = $('<p id="yaml-editor-help" class="help-block" hidden></p>').text('Edit the current YAML below. Changes are validated and previewed before Apply; only your edits become persistent overrides. Hnet keys are managed on the Hnet page.');
++                help.on('click', function () {
++                    const expanded = help.attr('aria-expanded') !== 'true';
++                    help.attr('aria-expanded', String(expanded)); helpText.prop('hidden', !expanded);
++                });
++                heading.append(help, document.createTextNode('Active daemon configurations'));
++                panel.append(heading, helpText);
+                 panel.append(overridesField);
+                 $(overridesField).hide();
+                 const editorField = document.createElement('textarea');
+--- a/opnsense/scripts/opncell/reconfigure.py
++++ b/opnsense/scripts/opncell/reconfigure.py
+@@ -5,8 +5,21 @@
+ import json
+ import sys
+ 
++def repair_logging(document):
++    """Move ignored nested severity to logger.level, retaining explicit root severity."""
++    logger = document.get('logger', {})
++    file = logger.get('file') if isinstance(logger, dict) else None
++    if not isinstance(file, dict) or 'level' not in file:
++        return False
++    value = file.pop('level')
++    if 'level' not in logger and value is not None:
++        logger['level'] = value
++    return True
++
+ def render(general, documents):
+     documents = copy.deepcopy(documents)
++    for document in documents.values():
++        repair_logging(document)
+     new_addr = general.get('s1ap', '')
+     sgwu_addr = general.get('sgwu_gtpu')
+     upf_addr = general.get('upf_gtpu')
+@@ -26,7 +39,6 @@
+             yaml_data['sgwu']['gtpu']['server'][0]['address'] = (sgwu_addr or new_addr).strip("'")
+             yaml_data['global']['max']['ue'] = ue
+             yaml_data['global']['max']['peer'] = peer
+-            yaml_data['logger']['file']['level'] = "debug"
+ 
+         if process_name == 'upf':
+             gtpu = yaml_data['upf']['gtpu']['server'][0]
+@@ -39,14 +51,12 @@
+                 gtpu['address'] = upf_addr.strip("'")
+             yaml_data['global']['max']['ue'] = ue
+             yaml_data['global']['max']['peer'] = peer
+-            yaml_data['logger']['file']['level'] = "debug"
+ 
+         if process_name == 'nrf':
+             yaml_data['nrf']['serving'][0]['plmn_id']['mcc'] = new_mcc
+             yaml_data['nrf']['serving'][0]['plmn_id']['mnc'] = new_mnc
+             yaml_data['global']['max']['ue'] = ue
+             yaml_data['global']['max']['peer'] = peer
+-            yaml_data['logger']['file']['level'] = "debug"
+ 
+         if process_name == 'nssf':
+             yaml_data['nssf']['sbi']['client']['nsi'][0]['s_nssai']['sst'] = sst
+@@ -62,7 +72,6 @@
+             yaml_data['amf']['plmn_support'][0]['s_nssai'][0]['sst'] = sst
+             yaml_data['amf']['tai'][0]['tac'] = int(new_tac)
+             yaml_data['amf']['network_name']['full'] = network_name
+-            yaml_data['logger']['file']['level'] = "debug"
+             yaml_data['global']['max']['ue'] = ue
+             yaml_data['global']['max']['peer'] = peer
+ 
+@@ -74,7 +83,6 @@
+             yaml_data['mme']['tai'][0]['plmn_id']['mcc'] = new_mcc
+             yaml_data['mme']['tai'][0]['plmn_id']['mnc'] =  new_mnc
+             yaml_data['mme']['network_name']['full'] = network_name
+-            yaml_data['logger']['file']['level'] = "debug"
+             yaml_data['global']['max']['ue'] = ue
+             yaml_data['global']['max']['peer'] = peer
+ 
+--- a/opnsense/scripts/opncell/yaml_schema.py
++++ b/opnsense/scripts/opncell/yaml_schema.py
+@@ -35,6 +35,8 @@
+     def issue(path, message, severity='error'):
+         diagnostics.append({'path': list(path), 'message': message, 'severity': severity})
+     def visit(data, spec, path=(), deletion=True):
++        if len(path) >= 3 and path[-3:] == ('logger', 'file', 'level'):
++            issue(path, 'Use logger.level; Open5GS ignores logger.file.level'); return
+         spec = resolve(spec, schema)
+         if data is None:
+             if deletion:return
+@@ -54,6 +56,8 @@
+         if isinstance(data, dict):
+             properties = spec.get('properties', {})
+             for key, child in data.items():
++                if path[-2:] == ('logger', 'file') and key == 'level':
++                    issue(path+(key,), 'Use logger.level; Open5GS ignores logger.file.level'); continue
+                 if key in properties:
+                     visit(child, properties[key], path+(key,))
+                 elif properties:

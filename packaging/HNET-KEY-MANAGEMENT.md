@@ -2,6 +2,19 @@
 
 Choose a core as the authority for the Hnet key pairs and IDs used by your SIM/eSIM profiles. Export from that core and import the bundle on the other cores. Hnet transfers contain keys only; they do not copy subscribers, profiles or network settings.
 
+## SUCI protection schemes
+
+Profiles A/B require a matching Hnet private key referenced by UDM, and the
+corresponding public key, scheme and key ID provisioned on the SIM/eSIM. The
+null protection scheme is selected in SIM/eSIM provisioning using scheme 0 and
+home-network public-key identifier 0; it requires no Hnet key entry in UDM.
+Existing A/B keys can remain for other subscribers. Null protection does not
+conceal the subscriber identity. The Hnet scheme selector chooses the type of
+key to generate; it does not provision SIMs or force a network-wide SUCI scheme.
+
+References: [3GPP TS 23.003](https://www.etsi.org/deliver/etsi_ts/123000_123099/123003/18.06.00_60/ts_123003v180600p.pdf)
+and [Open5GS SUCI handling](https://github.com/open5gs/open5gs/blob/v2.8.0/lib/sbi/conv.c#L107-L162).
+
 ## Export and import
 
 Under **Cellular → Users → Hnet**, choose **Export keys**, enter and confirm a passphrase of at least 12 characters, then download the encrypted bundle. Share the bundle and passphrase separately.

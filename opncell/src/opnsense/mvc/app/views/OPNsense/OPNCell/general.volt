@@ -1,3 +1,4 @@
+<script src="/js/opncell/yaml-editor.js?v=53"></script>
 <!-- Navigation bar -->
 <ul class="nav nav-tabs" data-tabs="tabs" id="maintabs">
     <li class="active"><a data-toggle="tab" href="#networks">{{ lang._('Network') }}</a></li>
@@ -111,6 +112,56 @@
             formatTokenizersUI();
             $('.selectpicker').selectpicker('refresh');
 
+            const overridesField = document.getElementById('general.yaml_overrides');
+            if (overridesField && window.OPNcellYamlEditor) {
+                const row = $(overridesField).closest('tr');
+                const panel = $('<td colspan="3" style="padding:16px 12px"></td>');
+                row.empty().append(panel);
+                const heading = $('[id="control_label_general.ue_pool"]').clone(false).removeAttr('id').empty().css('margin', '8px 0 12px');
+                const help = $('<a href="#" id="help_for_general.yaml_overrides" class="showhelp" aria-label="Configuration editor help" aria-expanded="false" aria-controls="yaml-editor-help"><i class="fa fa-info-circle" aria-hidden="true"></i></a>');
+                const helpText = $('<div id="yaml-editor-help" class="hidden" data-for="help_for_general.yaml_overrides"></div>').append($('<small></small>').text('Edit the YAML associated with the selected deployment below. Changes are validated and previewed before Apply; only your edits become persistent overrides. Hnet keys are managed on the Hnet page.'));
+                help.on('click', function (event) {
+                    event.preventDefault();
+                    helpText.toggleClass('hidden show');
+                });
+                const syncHelpState = function () {
+                    help.attr('aria-expanded', String(!helpText.hasClass('hidden')));
+                };
+                const fullHelp = $('#show_all_help_frm_general_settings').hasClass('fa-toggle-on');
+                helpText.toggleClass('hidden', !fullHelp).toggleClass('show', fullHelp);
+                syncHelpState();
+                new MutationObserver(syncHelpState).observe(helpText[0], {attributes:true, attributeFilter:['class']});
+                heading.append(help, document.createTextNode(' '), $('<b style="margin-left:2px"></b>').text('Deployment configurations'));
+                panel.append(heading, helpText);
+                const alignEditorHelp = function () {
+                    const reference = $('[id="general.ue_pool"]');
+                    if (!reference.is(':visible')) return;
+                    const left = reference.offset().left - panel.offset().left - parseFloat(panel.css('padding-left'));
+                    const lineHeight = parseFloat(helpText.css('line-height')) || 20;
+                    helpText.css({'margin-left':Math.max(0, left) + 'px', 'margin-top':-lineHeight + 'px', 'margin-bottom':lineHeight + 'px'});
+                };
+                alignEditorHelp();
+                $(window).on('resize.opncellEditorHelp', alignEditorHelp);
+                $('#maintabs a').on('shown.bs.tab', alignEditorHelp);
+                panel.append(overridesField);
+                $(overridesField).hide();
+                const editorField = document.createElement('textarea');
+                editorField.style.width = '100%';
+                editorField.setAttribute('aria-label', 'Deployment YAML configurations');
+                editorField.disabled = true;
+                panel.append(editorField);
+                const loading = $('<p role="status"></p>').text('Select a deployment type to load its configurations…').appendTo(panel);
+                combinedYamlField = editorField;
+                combinedYamlStatus = loading;
+                combinedYamlSchemaRequest = $.getJSON('/api/opncell/service/yamlSchema');
+
+            }
+            const poolField = $('[id="general.ue_pool"]');
+            if (!poolField.val()) {
+                ajaxGet('/api/opncell/service/pool', {}, function (result) {
+                    if (result.result === 'ok' && !poolField.val()) { poolField.val(result.pool); }
+                });
+            }
             loadNetworkSelection();
         });
 
@@ -118,6 +169,7 @@
             if (this.checked) {
                 selectedNetwork = this.value;
                 ShowHideConfigFields(selectedNetwork);
+                loadDeploymentYaml(selectedNetwork);
                 $("#applyAct_configs").prop('disabled', false);
             }
         });
@@ -126,6 +178,7 @@
             selectedNetwork = network;
             selectNetworkRadio(network);
             ShowHideConfigFields(network);
+            loadDeploymentYaml(network);
             $("#applyAct_configs").prop('disabled', !network);
         }
 
@@ -169,7 +222,61 @@
                 .closest('label').addClass('active');
         }
 
+        let combinedYamlEditor = null, combinedYamlField = null, combinedYamlState = null;
+        let combinedYamlStatus = null, combinedYamlSchemaRequest = null, combinedYamlNetwork = null;
+        let combinedYamlOriginal = null, combinedYamlLoad = 0;
+        const combinedYamlDrafts = {};
+
+        function loadDeploymentYaml(network) {
+            if (!combinedYamlField || !network || network === combinedYamlNetwork) return;
+            if (combinedYamlNetwork && combinedYamlState) {
+                combinedYamlDrafts[combinedYamlNetwork] = {text:combinedYamlField.value, state:combinedYamlState, original:combinedYamlOriginal};
+            }
+            combinedYamlNetwork = null;
+            combinedYamlState = null;
+            const generation = ++combinedYamlLoad;
+            combinedYamlStatus.text('Loading configurations for the selected deployment…').show();
+            const cached = combinedYamlDrafts[network];
+            const source = cached ? $.Deferred().resolve([{result:'ok', ...cached}, 'success']).promise() : $.getJSON('/api/opncell/service/currentYaml/' + network);
+            $.when(combinedYamlSchemaRequest, source).done(function (schemaResponse, currentResponse) {
+                if (generation !== combinedYamlLoad || selectedNetwork !== network) return;
+                const schema = schemaResponse[0], current = currentResponse[0];
+                if (schema.result !== 'ok' || current.result !== 'ok') {
+                    combinedYamlStatus.text(current.message || 'Could not load deployment configurations. Select the deployment again to retry.');
+                    return;
+                }
+                if (combinedYamlEditor) combinedYamlEditor.destroy();
+                combinedYamlField.value = current.text;
+                combinedYamlField.disabled = false;
+                combinedYamlOriginal = current.original === undefined ? current.text : current.original;
+                combinedYamlEditor = window.OPNcellYamlEditor(combinedYamlField, schema.schema, function (text) {
+                    return ajaxCall('/api/opncell/service/validateYaml', {text:text}, null);
+                }, combinedYamlOriginal);
+                combinedYamlNetwork = network;
+                combinedYamlState = current.state;
+                combinedYamlStatus.hide();
+            }).fail(function () {
+                if (generation === combinedYamlLoad) combinedYamlStatus.text('Could not load deployment configurations. Select the deployment again to retry.');
+            });
+        }
+
         function applyConfigurations(targetNetwork) {
+            if (!combinedYamlEditor || !combinedYamlState || combinedYamlNetwork !== targetNetwork) {
+                BootstrapDialog.alert('Wait for the selected deployment configurations to load before applying.');
+                return;
+            }
+            ajaxCall('/api/opncell/service/editorChanges', {text: combinedYamlField.value, state: combinedYamlState, network: targetNetwork}, function (result) {
+                if (result.result !== 'ok') {
+                    BootstrapDialog.alert(result.message || 'Could not validate configuration edits');
+                    return;
+                }
+                $('[id="general.yaml_overrides"]').val(result.overrides);
+                applyConvertedConfigurations(targetNetwork);
+            });
+        }
+
+        function applyConvertedConfigurations(targetNetwork) {
+
 
             saveFormToEndpoint("/api/opncell/service/set/" + targetNetwork, 'frm_general_settings', function (data) {
                 if (data.result !== "saved") {
@@ -181,22 +288,58 @@
 
                 $("#applyAct_configs").prop('disabled', true);
                 $("#applyAct_configs_progress").addClass("fa fa-spinner fa-pulse");
-                ajaxCall("/api/opncell/service/reconfigureAct/" + targetNetwork, {}, function (result) {
+                ajaxCall('/api/opncell/service/preview/' + targetNetwork, {}, function (preview) {
+                    if (preview.result !== 'preview') {
+                        $("#applyAct_configs_progress").removeClass("fa fa-spinner fa-pulse");
+                        $("#applyAct_configs").prop('disabled', false);
+                        BootstrapDialog.alert(preview.message || "{{ lang._('Could not preview configuration') }}");
+                        return;
+                    }
+                    const panel = $('<div></div>');
+                    panel.append($('<p></p>').text("{{ lang._('Review the proposed YAML and EPC endpoint changes. Applying restarts cellular services and interrupts active data sessions. Firewall/NAT rules and external routes referencing the old pool must be reviewed separately.') }}"));
+                    panel.append($('<pre style="max-height:360px;overflow:auto;white-space:pre-wrap"></pre>').text(preview.diff));
+                    if (preview.warnings && preview.warnings.length) {
+                        const warnings = $('<ul class="text-warning"></ul>');
+                        preview.warnings.forEach(function (warning) {
+                            warnings.append($('<li></li>').text(warning.path.join('.') + ': ' + warning.message));
+                        });
+                        panel.append(warnings);
+                    }
+                    BootstrapDialog.confirm({title: "{{ lang._('Preview cellular configuration') }}", message: panel,
+                        callback: function (confirmed) {
+                            if (!confirmed) {
+                                $("#applyAct_configs_progress").removeClass("fa fa-spinner fa-pulse");
+                                $("#applyAct_configs").prop('disabled', false);
+                                return;
+                            }
+                ajaxCall("/api/opncell/service/reconfigureAct/" + targetNetwork, {state: preview.state}, function (result) {
                     $("#applyAct_configs_progress").removeClass("fa fa-spinner fa-pulse");
                     $("#applyAct_configs").prop('disabled', false);
                     updateServiceControlUI('opncell');
                     $("#grid-other-configs").bootgrid('reload');
                     if (result.result === "applied") {
-                        loadNetworkSelection();
-                        $('#configTab a').tab('show');
+                        window.location.hash = 'other-configs';
+                        window.location.reload();
                     } else {
                         showNetworkSelection(currentNetwork);
                         BootstrapDialog.alert(result.message || "{{ lang._('Could not apply network configuration') }}");
                     }
                 });
+                        }
+                    });
+                });
             });
         }
 
+
+        function stripeVisibleRows() {
+            const table = $('#frm_general_settings table.table-striped').first();
+            let shade = table.find('tbody > tr').first().children('td').first().css('background-color');
+            if (!shade || shade === 'transparent' || shade === 'rgba(0, 0, 0, 0)' || shade === 'rgb(255, 255, 255)') shade = '#f9f9f9';
+            table.find('tbody > tr[id^="row_general."]').filter(':visible').each(function (index) {
+                $(this).children('td').css('background-color', index % 2 === 1 ? shade : '#fff');
+            });
+        }
 
         function ShowHideConfigFields(network) {
             const allRows = [
@@ -223,7 +366,7 @@
             const signalingLabel = signalingLabels[network] || "{{ lang._('S1 Bind Address') }}";
             $('[id="control_label_general.s1ap"] > b').text(signalingLabel);
             $('[id="general.s1ap"]').attr('aria-label', signalingLabel);
-            if (!network) return;
+            if (!network) { stripeVisibleRows(); return; }
 
             // Show common fields
             const commonFields = ['general.configs', 'general.plmnid_mcc', 'general.plmnid_mnc', 'general.tac',
@@ -239,7 +382,7 @@
                     $(`tr[id="row_${row}"]`).addClass('hidden');
                 });
             }
-
+            stripeVisibleRows();
         }
 
 
@@ -395,6 +538,7 @@
             $('a[href="' + window.location.hash + '"]').tab('show');
         }
         $('.nav-tabs a').on('shown.bs.tab', function (e) {
+            stripeVisibleRows();
             history.pushState(null, null, e.target.hash);
         });
     });

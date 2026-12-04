@@ -10,7 +10,7 @@ import shutil
 import subprocess
 
 PINS = {
-    "os-cellular": ("26.7.2_27", "d93dc8cf38ae5b5cde26a268c228e37bde521c05e4986b9b8b380a914c1ff04f"),
+    "os-cellular": ("26.7.2_53", "d8a3bb9b423e8b22f46218db7eaddc39a5ce00f310952000cee4259abb69e053"),
     "open5gs": ("2.8.0_1", "99dd644f47608e2187702ba98a8f67fea72433bd62ec85484f69b1c4420ffc40"),
     "mongodb80": ("8.0.34_3", "58702bf6382c03478800c265cea34d7ceb76a977eb8ecf997f1d0e01e78d4797"),
     "opncell-mongosh": ("2.14.0", None),
@@ -20,6 +20,7 @@ PINS = {
 # with one from a different distribution just to satisfy the private read helper.
 PLATFORM_REQUIRES = {"python313": "3.13"}
 SEARCH = [
+    "/usr/home/codex/opncell-release/26.7.2_53-upgrade/packages/All",
     "/usr/home/codex/opncell-release/26.7.2_18/cpu-catalogs/noavx/All",
     "/usr/home/codex/opncell-release/26.7.2_6/packages",
     "/tmp/opncell-26.7-runtime", "/tmp/opncell-26.7-packages",

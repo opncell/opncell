@@ -1,0 +1,49 @@
+--- a/opnsense/mvc/app/views/OPNsense/OPNCell/general.volt
++++ b/opnsense/mvc/app/views/OPNsense/OPNCell/general.volt
+@@ -1,4 +1,4 @@
+-<script src="/js/opncell/yaml-editor.js?v=44"></script>
++<script src="/js/opncell/yaml-editor.js?v=46"></script>
+ <!-- Navigation bar -->
+ <ul class="nav nav-tabs" data-tabs="tabs" id="maintabs">
+     <li class="active"><a data-toggle="tab" href="#networks">{{ lang._('Network') }}</a></li>
+@@ -288,6 +288,14 @@
+         }
+ 
+ 
++        function stripeVisibleRows() {
++            const table = $('#frm_general_settings table.table-striped').first();
++            const shade = table.find('tbody > tr').first().css('background-color') || '#f9f9f9';
++            table.find('tbody > tr[id^="row_general."]').filter(':visible').each(function (index) {
++                $(this).css('background-color', index % 2 === 0 ? shade : 'transparent');
++            });
++        }
++
+         function ShowHideConfigFields(network) {
+             const allRows = [
+                 'general.configs', 'general.plmnid_mcc', 'general.plmnid_mnc', 'general.tac',
+@@ -313,7 +321,7 @@
+             const signalingLabel = signalingLabels[network] || "{{ lang._('S1 Bind Address') }}";
+             $('[id="control_label_general.s1ap"] > b').text(signalingLabel);
+             $('[id="general.s1ap"]').attr('aria-label', signalingLabel);
+-            if (!network) return;
++            if (!network) { stripeVisibleRows(); return; }
+ 
+             // Show common fields
+             const commonFields = ['general.configs', 'general.plmnid_mcc', 'general.plmnid_mnc', 'general.tac',
+@@ -329,7 +337,7 @@
+                     $(`tr[id="row_${row}"]`).addClass('hidden');
+                 });
+             }
+-
++            stripeVisibleRows();
+         }
+ 
+ 
+@@ -485,6 +493,7 @@
+             $('a[href="' + window.location.hash + '"]').tab('show');
+         }
+         $('.nav-tabs a').on('shown.bs.tab', function (e) {
++            stripeVisibleRows();
+             history.pushState(null, null, e.target.hash);
+         });
+     });

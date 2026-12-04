@@ -1,6 +1,6 @@
 PORTNAME=       os-cellular
 PORTVERSION=    26.7.2
-PORTREVISION=   32
+PORTREVISION=   53
 CATEGORIES=     net-mgmt
 
 MAINTAINER=     support@ds.co.ug
@@ -63,14 +63,36 @@ post-extract:
 	${PATCH} -V none -d ${WRKSRC}/src -p1 < ${FILESDIR}/opncell-release-30.patch
 	${PATCH} -V none -d ${WRKSRC}/src -p1 < ${FILESDIR}/opncell-release-31.patch
 	${PATCH} -V none -d ${WRKSRC}/src -p1 < ${FILESDIR}/opncell-release-32.patch
+	${PATCH} -V none -d ${WRKSRC}/src -p1 < ${FILESDIR}/opncell-release-33.patch
+	${PATCH} -V none -d ${WRKSRC}/src -p1 < ${FILESDIR}/opncell-release-34.patch
+	${PATCH} -V none -d ${WRKSRC}/src -p1 < ${FILESDIR}/opncell-release-35.patch
+	${PATCH} -V none -d ${WRKSRC}/src -p1 < ${FILESDIR}/opncell-release-36.patch
+	${PATCH} -V none -d ${WRKSRC}/src -p1 < ${FILESDIR}/opncell-release-37.patch
+	${PATCH} -V none -d ${WRKSRC}/src -p1 < ${FILESDIR}/opncell-release-38.patch
+	${PATCH} -V none -d ${WRKSRC}/src -p1 < ${FILESDIR}/opncell-release-39.patch
+	${PATCH} -V none -d ${WRKSRC}/src -p1 < ${FILESDIR}/opncell-release-40.patch
+	${PATCH} -V none -d ${WRKSRC}/src -p1 < ${FILESDIR}/opncell-release-41.patch
+	${PATCH} -V none -d ${WRKSRC}/src -p1 < ${FILESDIR}/opncell-release-42.patch
+	${PATCH} -V none -d ${WRKSRC}/src -p1 < ${FILESDIR}/opncell-release-43.patch
+	${PATCH} -V none -d ${WRKSRC}/src -p1 < ${FILESDIR}/opncell-release-44.patch
+	${PATCH} -V none -d ${WRKSRC}/src -p1 < ${FILESDIR}/opncell-release-45.patch
+	${PATCH} -V none -d ${WRKSRC}/src -p1 < ${FILESDIR}/opncell-release-46.patch
+	${PATCH} -V none -d ${WRKSRC}/src -p1 < ${FILESDIR}/opncell-release-47.patch
+	${PATCH} -V none -d ${WRKSRC}/src -p1 < ${FILESDIR}/opncell-release-48.patch
+	${PATCH} -V none -d ${WRKSRC}/src -p1 < ${FILESDIR}/opncell-release-49.patch
+	${PATCH} -V none -d ${WRKSRC}/src -p1 < ${FILESDIR}/opncell-release-50.patch
+	${PATCH} -V none -d ${WRKSRC}/src -p1 < ${FILESDIR}/opncell-release-51.patch
+	${PATCH} -V none -d ${WRKSRC}/src -p1 < ${FILESDIR}/opncell-release-52.patch
+	${PATCH} -V none -d ${WRKSRC}/src -p1 < ${FILESDIR}/opncell-release-53.patch
 	${SED} -i "" -e 's|npx mongosh|${PREFIX}/bin/mongosh|g' ${WRKSRC}/src/opnsense/scripts/opncell/opncell_db.sh
 
 
 do-install:
 	${MAKE} -C ${WRKSRC} DESTDIR=${STAGEDIR} LOCALBASE=${PREFIX} \
 	    PLUGIN_ABI=26.7 PLUGIN_VERSION=${PORTVERSION} PLUGIN_REVISION=${PORTREVISION} install
+	${RM} ${STAGEDIR}${PREFIX}/etc/rc.d/mongod_custom ${STAGEDIR}${PREFIX}/etc/rc.d/mongodb_custom.conf ${STAGEDIR}${PREFIX}/opnsense/scripts/opncell/setup.sh ${STAGEDIR}${PREFIX}/opnsense/scripts/opncell/genericInstall.sh
 	${SED} -i "" -e '1s|.*|\#!${PREFIX}/bin/python3.13|' ${STAGEDIR}${PREFIX}/opnsense/scripts/opncell/query_log.py
-	${CHMOD} 555 ${STAGEDIR}${PREFIX}/opnsense/scripts/opncell/read_subscriber.py ${STAGEDIR}${PREFIX}/opnsense/scripts/opncell/export_subscribers.py ${STAGEDIR}${PREFIX}/opnsense/scripts/opncell/active_logs.py ${STAGEDIR}${PREFIX}/opnsense/scripts/opncell/verify_boot.py ${STAGEDIR}${PREFIX}/opnsense/scripts/opncell/clear_log.py ${STAGEDIR}${PREFIX}/opnsense/scripts/opncell/query_log.py ${STAGEDIR}${PREFIX}/opnsense/scripts/opncell/hnet_management.py
+	${CHMOD} 555 ${STAGEDIR}${PREFIX}/opnsense/scripts/opncell/read_subscriber.py ${STAGEDIR}${PREFIX}/opnsense/scripts/opncell/export_subscribers.py ${STAGEDIR}${PREFIX}/opnsense/scripts/opncell/active_logs.py ${STAGEDIR}${PREFIX}/opnsense/scripts/opncell/verify_boot.py ${STAGEDIR}${PREFIX}/opnsense/scripts/opncell/clear_log.py ${STAGEDIR}${PREFIX}/opnsense/scripts/opncell/query_log.py ${STAGEDIR}${PREFIX}/opnsense/scripts/opncell/hnet_management.py ${STAGEDIR}${PREFIX}/opnsense/scripts/opncell/configuration_manager.py ${STAGEDIR}${PREFIX}/opnsense/scripts/opncell/configure_epc_pool.py
 	${MKDIR} ${STAGEDIR}${PREFIX}/share/opncell/installer
 	${INSTALL_SCRIPT} ${FILESDIR}/installer/*.py ${STAGEDIR}${PREFIX}/share/opncell/installer/
 	${SED} -i "" -e '1s|.*|\#!${PREFIX}/bin/python3.13|' ${STAGEDIR}${PREFIX}/share/opncell/installer/*.py

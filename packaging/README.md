@@ -1,6 +1,6 @@
 # OPNcell packaging
 
-The current published and appliance-tested plugin is **26.7.2_32**. Repository upgrades passed on three FreeBSD 15 appliances; the built-in firmware package action was also verified. One appliance subsequently passed an OPNsense 26.7.9 upgrade and reboot with all selected cellular services running. See [release status](../docs/releases/STATUS.md) and [revision 32 notes](../docs/releases/26.7.2_32.md).
+The latest frozen test package is **26.7.2_53**; see [revision 53 notes](../docs/releases/26.7.2_53.md) for changes, checksums and acceptance limits. The public repository remains on **26.7.2_32**. Repository upgrades passed on three FreeBSD 15 appliances; the built-in firmware package action was also verified. One appliance subsequently passed an OPNsense 26.7.9 upgrade and reboot with all selected cellular services running. See [release status](../docs/releases/STATUS.md) and [revision 32 notes](../docs/releases/26.7.2_32.md).
 
 The installer entry points are `scripts/install-cellular.sh` and `scripts/install-cellular.py`. Existing MongoDB 8.0 installations use `upgrade-cellular.py` to preserve database paths, service settings and subscriber provisioning. CPU-aware selection chooses the validated NOAVX or AVX2 catalog and checks the candidate binary before installation. Ordinary pkg installation does not perform CPU detection.
 
