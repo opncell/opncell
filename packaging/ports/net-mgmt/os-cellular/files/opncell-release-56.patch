@@ -1,0 +1,324 @@
+diff --git a/etc/rc.d/epcupfd b/etc/rc.d/epcupfd
+index da0f2e7..6ce0867 100755
+--- a/etc/rc.d/epcupfd
++++ b/etc/rc.d/epcupfd
+@@ -33,21 +33,35 @@ epcupfd_start(){
+         mkdir -p /var/run/epc
+         pidfile="/var/run/epc/epcupfd.pid"
+ 
+-        if ifconfig | grep -q epc0; then
+-           ifconfig epc0 name tun0 > /dev/null 2>&1
++        if pgrep -x open5gs-upfd >/dev/null; then
++                echo "open5gs-upfd is already running"
++                return 0
+         fi
+-        
+-        if /usr/local/etc/rc.d/startmmed.sh ${command} ${pidfile} ${service_name} ${config_file} ${log_file}; then
+-                echo "Started"
+-                sleep 10   #Wait for daemon to initialize before renaming tun0 
+-        else
+-                echo "Failed to start"
+-                 return 1
++        /usr/local/etc/rc.syshook.d/early/40-opncell-epc || return 1
++        if /sbin/ifconfig tun0 >/dev/null 2>&1; then
++                echo "OPNcell: tun0 already exists; cannot start UPF" >&2
++                return 1
+         fi
+-        if ifconfig | grep -q tun0; then
+-           ifconfig tun0 name epc0 > /dev/null 2>&1
++        /sbin/ifconfig epc0 name tun0 || return 1
++        if ! /usr/local/etc/rc.d/startmmed.sh "${command}" "${pidfile}" "${service_name}" "${config_file}" "${log_file}"; then
++                /sbin/ifconfig tun0 name epc0
++                echo "Failed to start open5gs-${service_name}" >&2
++                return 1
+         fi
+-        /usr/local/bin/python3.12 /usr/local/opnsense/scripts/opncell/configure_epc_pool.py || return 1
++
++        # The FreeBSD Open5GS driver configures tun0 by name after opening it.
++        sleep 10
++        if ! /sbin/ifconfig tun0 | /usr/bin/grep -Eq "Opened by PID $(cat "${pidfile}")([[:space:]]|$)"; then
++                epcupfd_stop
++                /sbin/ifconfig tun0 name epc0
++                echo "OPNcell: UPF did not open the EPC tunnel" >&2
++                return 1
++        fi
++        if ! /sbin/ifconfig tun0 name epc0; then
++                epcupfd_stop
++                return 1
++        fi
++        /usr/local/bin/python3.12 /usr/local/opnsense/scripts/opncell/configure_epc_pool.py || { epcupfd_stop; return 1; }
+         epcupfd_refresh_interfaces
+ }
+ 
+diff --git a/etc/rc.syshook.d/early/40-opncell-epc b/etc/rc.syshook.d/early/40-opncell-epc
+new file mode 100755
+index 0000000..3bbba9c
+--- /dev/null
++++ b/etc/rc.syshook.d/early/40-opncell-epc
+@@ -0,0 +1,15 @@
++#!/bin/sh
++# Create the assignable EPC interface before OPNsense loads saved assignments.
++if /sbin/ifconfig epc0 >/dev/null 2>&1; then
++    /sbin/ifconfig -g tun | /usr/bin/grep -qx epc0
++    exit $?
++fi
++if /sbin/ifconfig tun0 >/dev/null 2>&1; then
++    echo "OPNcell: tun0 is already in use; cannot create epc0" >&2
++    exit 1
++fi
++/sbin/ifconfig tun0 create || exit 1
++if ! /sbin/ifconfig tun0 name epc0; then
++    /sbin/ifconfig tun0 destroy
++    exit 1
++fi
+diff --git a/opnsense/mvc/app/controllers/OPNsense/OPNCell/forms/general.xml b/opnsense/mvc/app/controllers/OPNsense/OPNCell/forms/general.xml
+index 7321f1f..02dc5ff 100644
+--- a/opnsense/mvc/app/controllers/OPNsense/OPNCell/forms/general.xml
++++ b/opnsense/mvc/app/controllers/OPNsense/OPNCell/forms/general.xml
+@@ -35,19 +35,25 @@
+             <id>general.s1ap</id>
+             <label>S1 Bind Address</label>
+             <type>text</type>
+-            <help>Set the MME S1AP address for 4G and 5G NSA, or the AMF NGAP address for 5G SA.</help>
++            <help>Set the MME S1AP address for 4G and 5G NSA.</help>
+         </field>
++    <field>
++        <id>general.ngap</id>
++        <label>N2 Bind Address</label>
++        <type>text</type>
++        <help>Set the AMF NGAP address for 5G SA. The default is 127.0.0.5.</help>
++    </field>
+     <field>
+         <id>general.sgwu_gtpu</id>
+         <label>SGW-U GTP-U Bind Address</label>
+         <type>text</type>
+-        <help>For 4G and 5G NSA, enter the SGW-U address reachable by the radio network. Leave blank to reuse the S1AP address.</help>
++        <help>For 4G and 5G NSA, enter the SGW-U address reachable by the radio network. The default is 127.0.0.6.</help>
+     </field>
+     <field>
+         <id>general.upf_gtpu</id>
+         <label>UPF GTP-U Bind Address</label>
+         <type>text</type>
+-        <help>For 5G SA or UPF mode, enter the address UPF uses for GTP-U. Leave blank to keep the existing UPF address.</help>
++        <help>For 5G SA or UPF mode, enter the address UPF uses for GTP-U. The default is 127.0.0.7.</help>
+     </field>
+     <field>
+         <id>general.ue_pool</id>
+diff --git a/opnsense/mvc/app/models/OPNsense/OPNCell/General.xml b/opnsense/mvc/app/models/OPNsense/OPNCell/General.xml
+index 427e1d4..b45ba9e 100644
+--- a/opnsense/mvc/app/models/OPNsense/OPNCell/General.xml
++++ b/opnsense/mvc/app/models/OPNsense/OPNCell/General.xml
+@@ -1,7 +1,7 @@
+ <model>
+     <mount>//OPNsense/opncell/general</mount>
+     <description>EPC configuration</description>
+-    <version>1.0.4</version>
++    <version>1.0.5</version>
+     <items>
+         <mcc type="NumericField">
+             <Required>Y</Required>
+@@ -36,11 +36,17 @@
+             <Required>Y</Required>
+             <default>127.0.0.2</default>
+         </s1ap>
++        <ngap type="NetworkField">
++            <Required>N</Required>
++            <default>127.0.0.5</default>
++        </ngap>
+         <sgwu_gtpu type="NetworkField">
+             <Required>N</Required>
++            <default>127.0.0.6</default>
+         </sgwu_gtpu>
+         <upf_gtpu type="NetworkField">
+             <Required>N</Required>
++            <default>127.0.0.7</default>
+         </upf_gtpu>
+         <sst type="NumericField">
+             <Required>Y</Required>
+diff --git a/opnsense/mvc/app/models/OPNsense/OPNCell/Migrations/M1_0_5.php b/opnsense/mvc/app/models/OPNsense/OPNCell/Migrations/M1_0_5.php
+new file mode 100644
+index 0000000..54367ac
+--- /dev/null
++++ b/opnsense/mvc/app/models/OPNsense/OPNCell/Migrations/M1_0_5.php
+@@ -0,0 +1,28 @@
++<?php
++
++namespace OPNsense\OPNCell\Migrations;
++
++use OPNsense\Base\BaseModelMigration;
++use OPNsense\Core\Config;
++
++class M1_0_5 extends BaseModelMigration
++{
++    public function run($model)
++    {
++        foreach (['sgwu_gtpu' => '127.0.0.6', 'upf_gtpu' => '127.0.0.7'] as $field => $address) {
++            if (trim((string)$model->$field) === '') {
++                $model->$field = $address;
++            }
++        }
++
++        // Earlier releases shared a single signaling field between EPC and SA.
++        $s1ap = trim((string)$model->s1ap);
++        $ngap = trim((string)$model->ngap);
++        $stored = Config::getInstance()->object()->OPNsense->opncell->general;
++        if (!isset($stored->ngap) && $s1ap !== '' && $s1ap !== '127.0.0.2') {
++            $model->ngap = $s1ap;
++        } elseif ($ngap === '') {
++            $model->ngap = '127.0.0.5';
++        }
++    }
++}
+diff --git a/opnsense/mvc/app/views/OPNsense/OPNCell/general.volt b/opnsense/mvc/app/views/OPNsense/OPNCell/general.volt
+index e914ba4..b39c78a 100644
+--- a/opnsense/mvc/app/views/OPNsense/OPNCell/general.volt
++++ b/opnsense/mvc/app/views/OPNsense/OPNCell/general.volt
+@@ -376,15 +376,8 @@
+             const usesSa = network === 'enablefiveSA';
+             $('[id="row_general.upf_gtpu"]').toggleClass('hidden', !usesSa && network !== 'enableupf');
+             $('[id="row_general.sst"]').toggleClass('hidden', !usesSa);
+-            $('[id="row_general.s1ap"]').toggleClass('hidden', !usesEpc && !usesSa);
+-            const signalingLabels = {
+-                enablefour: "{{ lang._('S1 Bind Address') }}",
+-                enablefiveSA: "{{ lang._('N2 Bind Address') }}",
+-                enablefiveNSA: "{{ lang._('S1 Bind Address') }}"
+-            };
+-            const signalingLabel = signalingLabels[network] || "{{ lang._('S1 Bind Address') }}";
+-            $('[id="control_label_general.s1ap"] > b').text(signalingLabel);
+-            $('[id="general.s1ap"]').attr('aria-label', signalingLabel);
++            $('[id="row_general.s1ap"]').toggleClass('hidden', !usesEpc);
++            $('[id="row_general.ngap"]').toggleClass('hidden', !usesSa);
+             if (!network) { stripeVisibleRows(); return; }
+ 
+             // Show common fields
+diff --git a/opnsense/scripts/opncell/configuration_manager.py b/opnsense/scripts/opncell/configuration_manager.py
+index 4b5b414..54ccaf1 100644
+--- a/opnsense/scripts/opncell/configuration_manager.py
++++ b/opnsense/scripts/opncell/configuration_manager.py
+@@ -7,6 +7,7 @@ import hashlib
+ import ipaddress
+ import json
+ import math
++import socket
+ import subprocess
+ import tempfile
+ import os
+@@ -105,6 +106,51 @@ def undo(before, after, current):
+         return result
+     raise ValueError('An overridden setting was edited outside OPNcell; restore it before applying')
+ 
++def validate_radio_binds(network, documents, check_local):
++    """Validate the effective listeners after applying advanced YAML overrides."""
++    listeners = {
++        'enablefour': (('mme', 's1ap'), ('sgwu', 'gtpu'), ('upf', 'gtpu')),
++        'enablefiveNSA': (('mme', 's1ap'), ('sgwu', 'gtpu'), ('upf', 'gtpu')),
++        'enablefiveSA': (('amf', 'ngap'), ('upf', 'gtpu')),
++        'enableupf': (('upf', 'gtpu'),),
++    }
++    gtpu_binds = []
++    for daemon, protocol in listeners[network]:
++        label = daemon.upper() + ' ' + protocol.upper()
++        for server in documents[daemon][daemon][protocol]['server']:
++            addresses = server.get('address', [])
++            if isinstance(addresses, str):
++                addresses = [addresses]
++            if not addresses and server.get('dev'):
++                if check_local:
++                    try:
++                        socket.if_nametoindex(server['dev'])
++                    except OSError as error:
++                        raise ValueError(f"{label} interface {server['dev']} is unavailable") from error
++                continue
++            if not addresses:
++                raise ValueError(f'{label} requires a bind address or interface')
++            for address in addresses:
++                try:
++                    if check_local:
++                        for family, kind, proto, _, endpoint in socket.getaddrinfo(address, 0, type=socket.SOCK_DGRAM):
++                            with socket.socket(family, kind, proto) as probe:
++                                probe.bind(endpoint)
++                    ip = ipaddress.ip_address(address)
++                except OSError as error:
++                    raise ValueError(f'{label} address {address} cannot bind locally') from error
++                except ValueError:
++                    # Open5GS also accepts hostnames and resolves them at startup.
++                    continue
++                if protocol == 'gtpu':
++                    port = server.get('port', 2152)
++                    for other_daemon, other_ip, other_port in gtpu_binds:
++                        if (daemon != other_daemon and port == other_port and ip.version == other_ip.version
++                                and (ip == other_ip or ip.is_unspecified or other_ip.is_unspecified)):
++                            raise ValueError(f'SGW-U and UPF GTP-U binds overlap on UDP port {port}')
++                    gtpu_binds.append((daemon, ip, port))
++
++
+ def pool_network(value):
+     try: network = ipaddress.IPv4Network(value, strict=True)
+     except ValueError: raise ValueError('UE pool must be a canonical IPv4 CIDR, for example 10.45.0.0/16') from None
+@@ -218,6 +264,7 @@ class ConfigurationManager:
+             if name not in restored:raise ValueError('Missing daemon configuration: '+name)
+             restored[name]=merge(restored[name],patch)
+             if not isinstance(restored[name].get(name),dict):raise ValueError('Override removed the daemon root: '+name)
++        validate_radio_binds(general['network'], restored, self.root == Path('/'))
+         pool=general.get('ue_pool','').strip()
+         gateway=None;interface=None
+         # Pool is managed separately; conflicting advanced session overrides are rejected.
+diff --git a/opnsense/scripts/opncell/reconfigure.py b/opnsense/scripts/opncell/reconfigure.py
+index c7607a4..bb7da08 100755
+--- a/opnsense/scripts/opncell/reconfigure.py
++++ b/opnsense/scripts/opncell/reconfigure.py
+@@ -29,9 +29,10 @@ def render(general, documents):
+     documents = copy.deepcopy(documents)
+     for document in documents.values():
+         repair_logging(document)
+-    new_addr = general.get('s1ap', '')
+-    sgwu_addr = general.get('sgwu_gtpu')
+-    upf_addr = general.get('upf_gtpu')
++    s1ap_addr = (general.get('s1ap') or '127.0.0.2').strip("'")
++    ngap_addr = (general.get('ngap') or '127.0.0.5').strip("'")
++    sgwu_addr = (general.get('sgwu_gtpu') or '127.0.0.6').strip("'")
++    upf_addr = (general.get('upf_gtpu') or '127.0.0.7').strip("'")
+     new_mcc, new_mnc = general['mcc'], general['mnc']
+     new_tac, network_name = general['tac'], general['network_name']
+     capacities = []
+@@ -52,7 +53,7 @@ def render(general, documents):
+         # Replace values in the configuration--It's faster to access individual elements than loop through
+         # the whole file
+         if process_name == 'sgwu':
+-            yaml_data['sgwu']['gtpu']['server'][0]['address'] = (sgwu_addr or new_addr).strip("'")
++            yaml_data['sgwu']['gtpu']['server'][0]['address'] = sgwu_addr
+             yaml_data['global']['max']['ue'] = ue
+             yaml_data['global']['max']['peer'] = peer
+ 
+@@ -60,11 +61,10 @@ def render(general, documents):
+             gtpu = yaml_data['upf']['gtpu']['server'][0]
+             if network in ('enablefour', 'enablefiveNSA'):
+                 # SGW-U owns the radio-facing GTP-U socket in EPC mode.
+-                if gtpu.get('address') == (sgwu_addr or new_addr).strip("'"):
++                if gtpu.get('address') == sgwu_addr:
+                     gtpu['address'] = '127.0.0.7'
+                 return process_name, yaml_data
+-            if upf_addr:
+-                gtpu['address'] = upf_addr.strip("'")
++            gtpu['address'] = upf_addr
+             yaml_data['global']['max']['ue'] = ue
+             yaml_data['global']['max']['peer'] = peer
+ 
+@@ -78,7 +78,7 @@ def render(general, documents):
+             yaml_data['nssf']['sbi']['client']['nsi'][0]['s_nssai']['sst'] = sst
+ 
+         if process_name == 'amf':
+-            yaml_data['amf']['ngap']['server'][0]['address'] = new_addr.strip("'")
++            yaml_data['amf']['ngap']['server'][0]['address'] = ngap_addr
+             yaml_data['amf']['guami'][0]['plmn_id']['mcc'] = new_mcc
+             yaml_data['amf']['guami'][0]['plmn_id']['mnc'] = new_mnc
+             yaml_data['amf']['tai'][0]['plmn_id']['mcc'] = new_mcc
+@@ -93,7 +93,7 @@ def render(general, documents):
+ 
+         if process_name == 'mme':
+             yaml_data['mme']['tai'][0]['tac'] = int(new_tac)
+-            yaml_data['mme']['s1ap']['server'][0]['address'] = new_addr.strip("'")
++            yaml_data['mme']['s1ap']['server'][0]['address'] = s1ap_addr
+             yaml_data['mme']['gummei'][0]['plmn_id']['mcc'] = new_mcc
+             yaml_data['mme']['gummei'][0]['plmn_id']['mnc'] = new_mnc
+             yaml_data['mme']['tai'][0]['plmn_id']['mcc'] = new_mcc

@@ -63,6 +63,44 @@ class Configuration(unittest.TestCase):
         rendered['logger']['level']='warn'
         self.assertEqual(render(self.general,{'upf':rendered})['upf']['logger']['level'],'warn')
 
+    def test_radio_bind_defaults_and_explicit_overrides_by_topology(self):
+        from reconfigure import render
+        defaults = ROOT / 'packaging/ports/net-mgmt/os-cellular/files/defaults/open5gs'
+        docs = {path.stem: yaml.safe_load(path.read_text()) for path in defaults.glob('*.yaml')}
+        settings = {**self.general, 's1ap': '', 'ngap': '', 'sgwu_gtpu': '', 'upf_gtpu': ''}
+        expected = {
+            'enablefour': {'mme': ('s1ap', '127.0.0.2'), 'sgwu': ('gtpu', '127.0.0.6'), 'upf': ('gtpu', '127.0.0.7')},
+            'enablefiveNSA': {'mme': ('s1ap', '127.0.0.2'), 'sgwu': ('gtpu', '127.0.0.6'), 'upf': ('gtpu', '127.0.0.7')},
+            'enablefiveSA': {'amf': ('ngap', '127.0.0.5'), 'upf': ('gtpu', '127.0.0.7')},
+            'enableupf': {'upf': ('gtpu', '127.0.0.7')},
+        }
+        for network, listeners in expected.items():
+            with self.subTest(network=network):
+                rendered = render({**settings, 'network': network}, docs)
+                for daemon, (protocol, address) in listeners.items():
+                    self.assertEqual(rendered[daemon][daemon][protocol]['server'][0]['address'], address)
+                c.validate_radio_binds(network, rendered, False)
+        rendered = render({**settings, 'network': 'enablefiveSA', 'ngap': '192.0.2.4',
+                           'upf_gtpu': '192.0.2.5'}, docs)
+        self.assertEqual(rendered['amf']['amf']['ngap']['server'][0]['address'], '192.0.2.4')
+        self.assertEqual(rendered['upf']['upf']['gtpu']['server'][0]['address'], '192.0.2.5')
+
+    def test_radio_bind_preflight_rejects_unavailable_addresses_and_port_collisions(self):
+        from unittest.mock import patch
+        from reconfigure import render
+        docs = self.manager.read()
+        with patch('socket.getaddrinfo', side_effect=OSError):
+            with self.assertRaisesRegex(ValueError, 'UPF GTPU.*cannot bind locally'):
+                c.validate_radio_binds('enableupf', docs, True)
+        defaults = ROOT / 'packaging/ports/net-mgmt/os-cellular/files/defaults/open5gs'
+        docs = {path.stem: yaml.safe_load(path.read_text()) for path in defaults.glob('*.yaml')}
+        rendered = render({**self.general, 'network': 'enablefour'}, docs)
+        rendered['upf']['upf']['gtpu']['server'][0]['address'] = '0.0.0.0'
+        with self.assertRaisesRegex(ValueError, 'overlap on UDP port 2152'):
+            c.validate_radio_binds('enablefour', rendered, False)
+        rendered['upf']['upf']['gtpu']['server'][0]['port'] = 2153
+        c.validate_radio_binds('enablefour', rendered, False)
+
     def test_editor_deployment_matches_boot_daemons_without_process_lookup(self):
         from verify_boot import NETWORKS
         from unittest.mock import patch

@@ -29,9 +29,10 @@ def render(general, documents):
     documents = copy.deepcopy(documents)
     for document in documents.values():
         repair_logging(document)
-    new_addr = general.get('s1ap', '')
-    sgwu_addr = general.get('sgwu_gtpu')
-    upf_addr = general.get('upf_gtpu')
+    s1ap_addr = (general.get('s1ap') or '127.0.0.2').strip("'")
+    ngap_addr = (general.get('ngap') or '127.0.0.5').strip("'")
+    sgwu_addr = (general.get('sgwu_gtpu') or '127.0.0.6').strip("'")
+    upf_addr = (general.get('upf_gtpu') or '127.0.0.7').strip("'")
     new_mcc, new_mnc = general['mcc'], general['mnc']
     new_tac, network_name = general['tac'], general['network_name']
     capacities = []
@@ -52,7 +53,7 @@ def render(general, documents):
         # Replace values in the configuration--It's faster to access individual elements than loop through
         # the whole file
         if process_name == 'sgwu':
-            yaml_data['sgwu']['gtpu']['server'][0]['address'] = (sgwu_addr or new_addr).strip("'")
+            yaml_data['sgwu']['gtpu']['server'][0]['address'] = sgwu_addr
             yaml_data['global']['max']['ue'] = ue
             yaml_data['global']['max']['peer'] = peer
 
@@ -60,11 +61,10 @@ def render(general, documents):
             gtpu = yaml_data['upf']['gtpu']['server'][0]
             if network in ('enablefour', 'enablefiveNSA'):
                 # SGW-U owns the radio-facing GTP-U socket in EPC mode.
-                if gtpu.get('address') == (sgwu_addr or new_addr).strip("'"):
+                if gtpu.get('address') == sgwu_addr:
                     gtpu['address'] = '127.0.0.7'
                 return process_name, yaml_data
-            if upf_addr:
-                gtpu['address'] = upf_addr.strip("'")
+            gtpu['address'] = upf_addr
             yaml_data['global']['max']['ue'] = ue
             yaml_data['global']['max']['peer'] = peer
 
@@ -78,7 +78,7 @@ def render(general, documents):
             yaml_data['nssf']['sbi']['client']['nsi'][0]['s_nssai']['sst'] = sst
 
         if process_name == 'amf':
-            yaml_data['amf']['ngap']['server'][0]['address'] = new_addr.strip("'")
+            yaml_data['amf']['ngap']['server'][0]['address'] = ngap_addr
             yaml_data['amf']['guami'][0]['plmn_id']['mcc'] = new_mcc
             yaml_data['amf']['guami'][0]['plmn_id']['mnc'] = new_mnc
             yaml_data['amf']['tai'][0]['plmn_id']['mcc'] = new_mcc
@@ -93,7 +93,7 @@ def render(general, documents):
 
         if process_name == 'mme':
             yaml_data['mme']['tai'][0]['tac'] = int(new_tac)
-            yaml_data['mme']['s1ap']['server'][0]['address'] = new_addr.strip("'")
+            yaml_data['mme']['s1ap']['server'][0]['address'] = s1ap_addr
             yaml_data['mme']['gummei'][0]['plmn_id']['mcc'] = new_mcc
             yaml_data['mme']['gummei'][0]['plmn_id']['mnc'] = new_mnc
             yaml_data['mme']['tai'][0]['plmn_id']['mcc'] = new_mcc

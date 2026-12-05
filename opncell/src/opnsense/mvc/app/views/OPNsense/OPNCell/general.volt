@@ -376,15 +376,8 @@
             const usesSa = network === 'enablefiveSA';
             $('[id="row_general.upf_gtpu"]').toggleClass('hidden', !usesSa && network !== 'enableupf');
             $('[id="row_general.sst"]').toggleClass('hidden', !usesSa);
-            $('[id="row_general.s1ap"]').toggleClass('hidden', !usesEpc && !usesSa);
-            const signalingLabels = {
-                enablefour: "{{ lang._('S1 Bind Address') }}",
-                enablefiveSA: "{{ lang._('N2 Bind Address') }}",
-                enablefiveNSA: "{{ lang._('S1 Bind Address') }}"
-            };
-            const signalingLabel = signalingLabels[network] || "{{ lang._('S1 Bind Address') }}";
-            $('[id="control_label_general.s1ap"] > b').text(signalingLabel);
-            $('[id="general.s1ap"]').attr('aria-label', signalingLabel);
+            $('[id="row_general.s1ap"]').toggleClass('hidden', !usesEpc);
+            $('[id="row_general.ngap"]').toggleClass('hidden', !usesSa);
             if (!network) { stripeVisibleRows(); return; }
 
             // Show common fields

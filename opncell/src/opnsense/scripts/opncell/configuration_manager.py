@@ -7,6 +7,7 @@ import hashlib
 import ipaddress
 import json
 import math
+import socket
 import subprocess
 import tempfile
 import os
@@ -104,6 +105,51 @@ def undo(before, after, current):
             else: raise ValueError('An overridden setting was edited outside OPNcell; restore it before applying')
         return result
     raise ValueError('An overridden setting was edited outside OPNcell; restore it before applying')
+
+def validate_radio_binds(network, documents, check_local):
+    """Validate the effective listeners after applying advanced YAML overrides."""
+    listeners = {
+        'enablefour': (('mme', 's1ap'), ('sgwu', 'gtpu'), ('upf', 'gtpu')),
+        'enablefiveNSA': (('mme', 's1ap'), ('sgwu', 'gtpu'), ('upf', 'gtpu')),
+        'enablefiveSA': (('amf', 'ngap'), ('upf', 'gtpu')),
+        'enableupf': (('upf', 'gtpu'),),
+    }
+    gtpu_binds = []
+    for daemon, protocol in listeners[network]:
+        label = daemon.upper() + ' ' + protocol.upper()
+        for server in documents[daemon][daemon][protocol]['server']:
+            addresses = server.get('address', [])
+            if isinstance(addresses, str):
+                addresses = [addresses]
+            if not addresses and server.get('dev'):
+                if check_local:
+                    try:
+                        socket.if_nametoindex(server['dev'])
+                    except OSError as error:
+                        raise ValueError(f"{label} interface {server['dev']} is unavailable") from error
+                continue
+            if not addresses:
+                raise ValueError(f'{label} requires a bind address or interface')
+            for address in addresses:
+                try:
+                    if check_local:
+                        for family, kind, proto, _, endpoint in socket.getaddrinfo(address, 0, type=socket.SOCK_DGRAM):
+                            with socket.socket(family, kind, proto) as probe:
+                                probe.bind(endpoint)
+                    ip = ipaddress.ip_address(address)
+                except OSError as error:
+                    raise ValueError(f'{label} address {address} cannot bind locally') from error
+                except ValueError:
+                    # Open5GS also accepts hostnames and resolves them at startup.
+                    continue
+                if protocol == 'gtpu':
+                    port = server.get('port', 2152)
+                    for other_daemon, other_ip, other_port in gtpu_binds:
+                        if (daemon != other_daemon and port == other_port and ip.version == other_ip.version
+                                and (ip == other_ip or ip.is_unspecified or other_ip.is_unspecified)):
+                            raise ValueError(f'SGW-U and UPF GTP-U binds overlap on UDP port {port}')
+                    gtpu_binds.append((daemon, ip, port))
+
 
 def pool_network(value):
     try: network = ipaddress.IPv4Network(value, strict=True)
@@ -218,6 +264,7 @@ class ConfigurationManager:
             if name not in restored:raise ValueError('Missing daemon configuration: '+name)
             restored[name]=merge(restored[name],patch)
             if not isinstance(restored[name].get(name),dict):raise ValueError('Override removed the daemon root: '+name)
+        validate_radio_binds(general['network'], restored, self.root == Path('/'))
         pool=general.get('ue_pool','').strip()
         gateway=None;interface=None
         # Pool is managed separately; conflicting advanced session overrides are rejected.

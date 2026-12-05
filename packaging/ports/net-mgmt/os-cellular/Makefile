@@ -1,6 +1,6 @@
 PORTNAME=       os-cellular
 PORTVERSION=    26.7.2
-PORTREVISION=   55
+PORTREVISION=   56
 CATEGORIES=     net-mgmt
 
 MAINTAINER=     support@ds.co.ug
@@ -86,6 +86,7 @@ post-extract:
 	${PATCH} -V none -d ${WRKSRC}/src -p1 < ${FILESDIR}/opncell-release-53.patch
 	${PATCH} -V none -d ${WRKSRC}/src -p1 < ${FILESDIR}/opncell-release-54.patch
 	${PATCH} -V none -d ${WRKSRC}/src -p1 < ${FILESDIR}/opncell-release-55.patch
+	${PATCH} -V none -d ${WRKSRC}/src -p1 < ${FILESDIR}/opncell-release-56.patch
 	${SED} -i "" -e 's|npx mongosh|${PREFIX}/bin/mongosh|g' ${WRKSRC}/src/opnsense/scripts/opncell/opncell_db.sh
 
 
@@ -95,6 +96,7 @@ do-install:
 	${RM} ${STAGEDIR}${PREFIX}/etc/rc.d/mongod_custom ${STAGEDIR}${PREFIX}/etc/rc.d/mongodb_custom.conf ${STAGEDIR}${PREFIX}/opnsense/scripts/opncell/setup.sh ${STAGEDIR}${PREFIX}/opnsense/scripts/opncell/genericInstall.sh
 	${SED} -i "" -e '1s|.*|\#!${PREFIX}/bin/python3.13|' ${STAGEDIR}${PREFIX}/opnsense/scripts/opncell/query_log.py
 	${CHMOD} 555 ${STAGEDIR}${PREFIX}/opnsense/scripts/opncell/read_subscriber.py ${STAGEDIR}${PREFIX}/opnsense/scripts/opncell/export_subscribers.py ${STAGEDIR}${PREFIX}/opnsense/scripts/opncell/active_logs.py ${STAGEDIR}${PREFIX}/opnsense/scripts/opncell/verify_boot.py ${STAGEDIR}${PREFIX}/opnsense/scripts/opncell/clear_log.py ${STAGEDIR}${PREFIX}/opnsense/scripts/opncell/query_log.py ${STAGEDIR}${PREFIX}/opnsense/scripts/opncell/hnet_management.py ${STAGEDIR}${PREFIX}/opnsense/scripts/opncell/configuration_manager.py ${STAGEDIR}${PREFIX}/opnsense/scripts/opncell/configure_epc_pool.py ${STAGEDIR}${PREFIX}/opnsense/scripts/opncell/dashboard_metrics.py ${STAGEDIR}${PREFIX}/opnsense/scripts/opncell/active_subscribers.py
+	${CHMOD} 555 ${STAGEDIR}${PREFIX}/etc/rc.syshook.d/early/40-opncell-epc
 	${MKDIR} ${STAGEDIR}${PREFIX}/share/opncell/installer
 	${INSTALL_SCRIPT} ${FILESDIR}/installer/*.py ${STAGEDIR}${PREFIX}/share/opncell/installer/
 	${SED} -i "" -e '1s|.*|\#!${PREFIX}/bin/python3.13|' ${STAGEDIR}${PREFIX}/share/opncell/installer/*.py

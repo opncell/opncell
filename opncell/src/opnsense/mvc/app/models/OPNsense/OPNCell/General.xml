@@ -1,7 +1,7 @@
 <model>
     <mount>//OPNsense/opncell/general</mount>
     <description>EPC configuration</description>
-    <version>1.0.4</version>
+    <version>1.0.5</version>
     <items>
         <mcc type="NumericField">
             <Required>Y</Required>
@@ -36,11 +36,17 @@
             <Required>Y</Required>
             <default>127.0.0.2</default>
         </s1ap>
+        <ngap type="NetworkField">
+            <Required>N</Required>
+            <default>127.0.0.5</default>
+        </ngap>
         <sgwu_gtpu type="NetworkField">
             <Required>N</Required>
+            <default>127.0.0.6</default>
         </sgwu_gtpu>
         <upf_gtpu type="NetworkField">
             <Required>N</Required>
+            <default>127.0.0.7</default>
         </upf_gtpu>
         <sst type="NumericField">
             <Required>Y</Required>

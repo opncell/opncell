@@ -15,6 +15,7 @@ etc/rc.d/epcsmfd
 etc/rc.d/epcudmd
 etc/rc.d/epcudrd
 etc/rc.d/epcupfd
+etc/rc.syshook.d/early/40-opncell-epc
 etc/rc.d/startmmed.sh
 opnsense/mvc/app/controllers/OPNsense/OPNCell/Api/BulkController.php
 opnsense/mvc/app/controllers/OPNsense/OPNCell/Api/FileUploadService.php
@@ -45,6 +46,7 @@ opnsense/mvc/app/models/OPNsense/OPNCell/Bulk.php
 opnsense/mvc/app/models/OPNsense/OPNCell/Bulk.xml
 opnsense/mvc/app/models/OPNsense/OPNCell/General.php
 opnsense/mvc/app/models/OPNsense/OPNCell/General.xml
+opnsense/mvc/app/models/OPNsense/OPNCell/Migrations/M1_0_5.php
 opnsense/mvc/app/models/OPNsense/OPNCell/Hnet.php
 opnsense/mvc/app/models/OPNsense/OPNCell/Hnet.xml
 opnsense/mvc/app/models/OPNsense/OPNCell/Menu/Menu.php

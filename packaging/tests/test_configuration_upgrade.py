@@ -1,5 +1,6 @@
 import importlib.util
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import unittest
@@ -73,6 +74,30 @@ class ConfigurationTests(unittest.TestCase):
         (self.legacy / 'etc/freeDiameter/hss.conf').unlink()
         with self.assertRaisesRegex(ValueError, 'Missing original.*hss'):
             c.preserve(self.recovery, root=self.root)
+
+    def test_native_install_initializes_missing_files_and_keeps_existing_tls(self):
+        defaults = SCRIPT.parents[1] / 'ports/net-mgmt/os-cellular/files/defaults'
+        for config in (defaults / 'freeDiameter').glob('*.conf'):
+            for name in re.findall(r'^LoadExtension = "(/[^"]+)"', config.read_text(), re.M):
+                extension = self.root / name.lstrip('/')
+                extension.parent.mkdir(parents=True, exist_ok=True)
+                extension.touch()
+        c.repair(self.recovery, defaults, root=self.root, fresh=True, missing_only=True)
+        runtime = self.root / 'usr/local/etc'
+        for name in c.DIAMETER:
+            self.assertTrue((runtime / 'open5gs' / (name + '.yaml')).is_file())
+            self.assertTrue((runtime / 'freeDiameter' / (name + '.conf')).is_file())
+        tls = runtime / 'open5gs/tls'
+        subprocess.run(['/usr/bin/openssl', 'verify', '-CAfile', str(tls / 'ca.crt'),
+                        *(str(tls / (name + '.crt')) for name in c.DIAMETER)],
+                       check=True, capture_output=True)
+        key = (tls / 'ca.key').read_bytes()
+        existing = runtime / 'open5gs/hss.yaml'
+        custom = b'db_uri: mongodb://localhost/open5gs\n'
+        existing.write_bytes(custom)
+        c.repair(self.recovery, defaults, root=self.root, fresh=True, missing_only=True)
+        self.assertEqual(existing.read_bytes(), custom)
+        self.assertEqual((tls / 'ca.key').read_bytes(), key)
 
     def test_default_hnet_examples_removed(self):
         self.assertEqual(c.empty_example_hnet('udm:\n  hnet:\n    - id: 1\n      key: /example\n  sbi:\n    server: []\n'),

@@ -1,0 +1,15 @@
+#!/bin/sh
+# Create the assignable EPC interface before OPNsense loads saved assignments.
+if /sbin/ifconfig epc0 >/dev/null 2>&1; then
+    /sbin/ifconfig -g tun | /usr/bin/grep -qx epc0
+    exit $?
+fi
+if /sbin/ifconfig tun0 >/dev/null 2>&1; then
+    echo "OPNcell: tun0 is already in use; cannot create epc0" >&2
+    exit 1
+fi
+/sbin/ifconfig tun0 create || exit 1
+if ! /sbin/ifconfig tun0 name epc0; then
+    /sbin/ifconfig tun0 destroy
+    exit 1
+fi

@@ -223,8 +223,10 @@ def preflight_binary(repo, directory, profile="noavx", repos_dir=None):
 
 def install_candidate(selected_repo, repos_dir, candidate):
     candidate_version = candidate['version']
-    run(pkg_command(repos_dir, "install", "-y", "-r", selected_repo,
-         "os-cellular", "open5gs", "mongodb80", "opncell-mongosh"))
+    # The standalone workflow restores preserved runtime files after the transaction.
+    run(["/usr/bin/env", "OPNCELL_DEFER_RUNTIME_INIT=1"] +
+        pkg_command(repos_dir, "install", "-y", "-r", selected_repo,
+                    "os-cellular", "open5gs", "mongodb80", "opncell-mongosh"))
     # Switching CPU variants can lower the FreeBSD port revision while keeping
     # the same MongoDB upstream version. Force only the exact tested MongoDB.
     if migration.digest(Path("/usr/local/bin/mongod")) != candidate["binary_sha256"]:

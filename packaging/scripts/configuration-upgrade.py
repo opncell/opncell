@@ -60,19 +60,23 @@ def initialize_tls(root, runner=subprocess.run):
         result = runner(['/usr/bin/openssl', *args], capture_output=True)
         if result.returncode:
             raise ValueError('Local TLS certificate initialization failed; existing files retained')
-    ca, key = tls / 'ca.crt', tls / 'ca.key'
-    openssl('req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '365',
-            '-subj', '/CN=OPNcell local Diameter CA', '-addext', 'basicConstraints=critical,CA:TRUE',
-            '-keyout', str(key), '-out', str(ca))
-    key.chmod(0o600)
-    for name in DIAMETER:
-        private, cert, csr = tls / (name + '.key'), tls / (name + '.crt'), tls / (name + '.csr')
-        openssl('req', '-new', '-newkey', 'rsa:2048', '-nodes', '-subj', '/CN=' + name + '.localdomain',
-                '-keyout', str(private), '-out', str(csr))
-        private.chmod(0o600)
-        openssl('x509', '-req', '-in', str(csr), '-CA', str(ca), '-CAkey', str(key),
-                '-CAcreateserial', '-days', '365', '-out', str(cert))
-        csr.unlink()
+    with tempfile.TemporaryDirectory(dir=tls.parent) as staging:
+        staged = Path(staging)
+        ca, key = staged / 'ca.crt', staged / 'ca.key'
+        openssl('req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '365',
+                '-subj', '/CN=OPNcell local Diameter CA', '-addext', 'basicConstraints=critical,CA:TRUE',
+                '-keyout', str(key), '-out', str(ca))
+        key.chmod(0o600)
+        for name in DIAMETER:
+            private, cert, csr = staged / (name + '.key'), staged / (name + '.crt'), staged / (name + '.csr')
+            openssl('req', '-new', '-newkey', 'rsa:2048', '-nodes', '-subj', '/CN=' + name + '.localdomain',
+                    '-keyout', str(private), '-out', str(csr))
+            private.chmod(0o600)
+            openssl('x509', '-req', '-in', str(csr), '-CA', str(ca), '-CAkey', str(key),
+                    '-CAcreateserial', '-days', '365', '-out', str(cert))
+            csr.unlink()
+        # Publish only complete credentials. A failed generation can be retried.
+        os.rename(staged, tls)
 
 
 def empty_example_hnet(text):
@@ -81,7 +85,7 @@ def empty_example_hnet(text):
                   '  hnet: []\n', text)
 
 
-def repair(recovery, defaults, *, root=Path('/'), fresh=False):
+def repair(recovery, defaults, *, root=Path('/'), fresh=False, missing_only=False):
     defaults, recovery = Path(defaults), Path(recovery)
     base = root / 'usr/local/etc'
     for group, pattern in (('open5gs', '*.yaml'), ('freeDiameter', '*.conf')):
@@ -93,6 +97,8 @@ def repair(recovery, defaults, *, root=Path('/'), fresh=False):
         for name in sorted(names):
             target = base / group / name
             if target.is_file():
+                if missing_only:
+                    continue
                 source = target
             else:
                 choices = [recovery / 'preserved-configs' / label / group / name
@@ -117,8 +123,9 @@ def repair(recovery, defaults, *, root=Path('/'), fresh=False):
                 for p in source.iterdir():
                     if p.is_file() and not (destination / p.name).exists():
                         shutil.copy2(p, destination / p.name)
-    for private in (base / 'open5gs').rglob('*.key'):
-        private.chmod(0o600)
+    if not missing_only:
+        for private in (base / 'open5gs').rglob('*.key'):
+            private.chmod(0o600)
     if fresh:
         initialize_tls(root)
     (root / 'var/log/opncell').mkdir(parents=True, exist_ok=True)
@@ -142,3 +149,16 @@ def repair(recovery, defaults, *, root=Path('/'), fresh=False):
     if missing:
         raise ValueError('Required configuration resources missing: ' + ', '.join(sorted(set(missing))))
     return {'diameter': list(DIAMETER), 'legacy_paths_corrected': True}
+
+
+if __name__ == '__main__':
+    import argparse
+
+    parser = argparse.ArgumentParser(description='Initialize missing Open5GS runtime files')
+    parser.add_argument('defaults', type=Path)
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory() as recovery:
+        try:
+            repair(recovery, args.defaults, fresh=True, missing_only=True)
+        except (OSError, ValueError) as error:
+            parser.exit(1, f'Open5GS runtime initialization failed: {error}\n')

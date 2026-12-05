@@ -1,5 +1,20 @@
 #!/bin/sh
 
+installer=/usr/local/share/opncell/installer/configuration-upgrade.py
+if [ "${OPNCELL_DEFER_RUNTIME_INIT:-0}" != 1 ] && ! /usr/local/bin/python3.12 "$installer" /usr/local/share/opncell/defaults; then
+    exit 1
+fi
+
+# The standalone installer explicitly disables MongoDB until its data is ready.
+# Keep that setting, and any administrator override.
+if ! /usr/sbin/sysrc -s mongod -n mongod_enable >/dev/null 2>&1; then
+    /usr/sbin/sysrc mongod_enable=YES || exit 1
+fi
+
+if ! /usr/local/etc/rc.syshook.d/early/40-opncell-epc; then
+    echo "WARNING: OPNcell could not create the EPC interface." >&2
+fi
+
 if [ -x /usr/local/etc/rc.d/configd ]; then
     /usr/local/etc/rc.d/configd restart
 fi
@@ -11,6 +26,7 @@ if [ -x /usr/local/etc/rc.configure_plugins ]; then
 fi
 if [ -x /usr/local/sbin/configctl ]; then
     /usr/local/sbin/configctl template reload "OPNsense/OPNCell"
+    /usr/local/sbin/configctl -f interface list assign-opts >/dev/null 2>&1
 fi
 
 echo "=====> Enabling SCTP support"
@@ -114,15 +130,6 @@ fi
 live_sockbuf=$(sysctl -n kern.ipc.maxsockbuf)
 if [ "$live_sockbuf" -lt "$sockbuf_target" ] 2>/dev/null; then
     sysctl kern.ipc.maxsockbuf="$sockbuf_target"
-fi
-
-# Reuse the installed MongoDB service and configuration. Only install the
-# compatibility defaults when those files are absent.
-if [ ! -e /usr/local/etc/rc.d/mongod ] && [ ! -L /usr/local/etc/rc.d/mongod ]; then
-    install -m 0555 /usr/local/etc/rc.d/mongod_custom /usr/local/etc/rc.d/mongod
-fi
-if [ ! -e /usr/local/etc/mongodb.conf ] && [ ! -L /usr/local/etc/mongodb.conf ]; then
-    install -m 0644 /usr/local/etc/rc.d/mongodb_custom.conf /usr/local/etc/mongodb.conf
 fi
 
 mkdir -p /var/log/opncell

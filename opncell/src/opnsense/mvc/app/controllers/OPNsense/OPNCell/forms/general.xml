@@ -35,19 +35,25 @@
             <id>general.s1ap</id>
             <label>S1 Bind Address</label>
             <type>text</type>
-            <help>Set the MME S1AP address for 4G and 5G NSA, or the AMF NGAP address for 5G SA.</help>
+            <help>Set the MME S1AP address for 4G and 5G NSA.</help>
         </field>
+    <field>
+        <id>general.ngap</id>
+        <label>N2 Bind Address</label>
+        <type>text</type>
+        <help>Set the AMF NGAP address for 5G SA. The default is 127.0.0.5.</help>
+    </field>
     <field>
         <id>general.sgwu_gtpu</id>
         <label>SGW-U GTP-U Bind Address</label>
         <type>text</type>
-        <help>For 4G and 5G NSA, enter the SGW-U address reachable by the radio network. Leave blank to reuse the S1AP address.</help>
+        <help>For 4G and 5G NSA, enter the SGW-U address reachable by the radio network. The default is 127.0.0.6.</help>
     </field>
     <field>
         <id>general.upf_gtpu</id>
         <label>UPF GTP-U Bind Address</label>
         <type>text</type>
-        <help>For 5G SA or UPF mode, enter the address UPF uses for GTP-U. Leave blank to keep the existing UPF address.</help>
+        <help>For 5G SA or UPF mode, enter the address UPF uses for GTP-U. The default is 127.0.0.7.</help>
     </field>
     <field>
         <id>general.ue_pool</id>

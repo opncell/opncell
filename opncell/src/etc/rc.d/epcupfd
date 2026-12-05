@@ -33,21 +33,35 @@ epcupfd_start(){
         mkdir -p /var/run/epc
         pidfile="/var/run/epc/epcupfd.pid"
 
-        if ifconfig | grep -q epc0; then
-           ifconfig epc0 name tun0 > /dev/null 2>&1
+        if pgrep -x open5gs-upfd >/dev/null; then
+                echo "open5gs-upfd is already running"
+                return 0
         fi
-        
-        if /usr/local/etc/rc.d/startmmed.sh ${command} ${pidfile} ${service_name} ${config_file} ${log_file}; then
-                echo "Started"
-                sleep 10   #Wait for daemon to initialize before renaming tun0 
-        else
-                echo "Failed to start"
-                 return 1
+        /usr/local/etc/rc.syshook.d/early/40-opncell-epc || return 1
+        if /sbin/ifconfig tun0 >/dev/null 2>&1; then
+                echo "OPNcell: tun0 already exists; cannot start UPF" >&2
+                return 1
         fi
-        if ifconfig | grep -q tun0; then
-           ifconfig tun0 name epc0 > /dev/null 2>&1
+        /sbin/ifconfig epc0 name tun0 || return 1
+        if ! /usr/local/etc/rc.d/startmmed.sh "${command}" "${pidfile}" "${service_name}" "${config_file}" "${log_file}"; then
+                /sbin/ifconfig tun0 name epc0
+                echo "Failed to start open5gs-${service_name}" >&2
+                return 1
         fi
-        /usr/local/bin/python3.12 /usr/local/opnsense/scripts/opncell/configure_epc_pool.py || return 1
+
+        # The FreeBSD Open5GS driver configures tun0 by name after opening it.
+        sleep 10
+        if ! /sbin/ifconfig tun0 | /usr/bin/grep -Eq "Opened by PID $(cat "${pidfile}")([[:space:]]|$)"; then
+                epcupfd_stop
+                /sbin/ifconfig tun0 name epc0
+                echo "OPNcell: UPF did not open the EPC tunnel" >&2
+                return 1
+        fi
+        if ! /sbin/ifconfig tun0 name epc0; then
+                epcupfd_stop
+                return 1
+        fi
+        /usr/local/bin/python3.12 /usr/local/opnsense/scripts/opncell/configure_epc_pool.py || { epcupfd_stop; return 1; }
         epcupfd_refresh_interfaces
 }
 
