@@ -1,5 +1,11 @@
 # Release status
 
+Revision **26.7.2_55** is built and staged for public promotion. Revision **26.7.2_54** remains public and was installed successfully on .52, .55 and .56. See [revision 55](26.7.2_55.md).
+
+## Historical release checkpoints
+
+# Release status
+
 Revision 54: [slice SD schema correction](26.7.2_54.md), built and staged for promotion; tag `release-26.7.2_54`.
 
 - **Latest frozen test package: 26.7.2_53**. Source and port recipe frozen under `release-26.7.2_53`; a single-package upgrade archive is prepared. One appliance upgrade, package integrity, retained process IDs and subscriber/key/configuration preservation passed. Deployment-specific YAML editor, help, completion and presentation were checked in Safari. 115 Python tests, 3 PHP topology/MongoDB lifecycle fixtures and completion tests passed. Live UE-pool changes, fresh installs and reboot acceptance remain outstanding for these additions. Public activation is separate. See [revision 53](26.7.2_53.md).

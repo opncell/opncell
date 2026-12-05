@@ -104,29 +104,67 @@ class GeneralController extends ApiMutableModelControllerBase
         }
     }
 
-    public function editServerConfigAction($params)
+    public function getServerConfigAction($service): array
     {
-        if (!(new Request())->isPost()) {
-            return ['result' => 'failed', 'message' => 'POST required'];
-        }
+        $topic = ServiceNames::topic($service);
+        if ($topic === null || $topic === 'mongod') return ['result'=>'failed','message'=>'Unsupported Open5GS daemon'];
+        return json_decode((string)(new Backend())->configdpRun('opncell editServerConf',
+            [json_encode(['operation'=>'read','server'=>$topic])]), true)
+            ?? ['result'=>'failed','message'=>'Unable to read service configuration'];
+    }
+
+    public function editServerConfigAction($params): array
+    {
+        $request = new Request();
+        if (!$request->isPost()) return ['result'=>'failed','message'=>'POST required'];
+        $this->throwReadOnly();
         $parts = explode(',', $params);
-        $topic = ServiceNames::topic($parts[0]);
-        if (count($parts) !== 3 || $topic === null) {
-            return ['result' => 'failed', 'message' => 'Invalid cellular service'];
+        $topic = ServiceNames::topic($parts[0] ?? '');
+        if (count($parts) !== 3 || $topic === null || $topic === 'mongod') {
+            return ['result'=>'failed','message'=>'Invalid cellular service'];
         }
+        $debug = $request->getPost('debug_logging', null, null);
+        $restart = $request->getPost('restart', null, '0');
+        if (!in_array($debug, ['0','1',0,1], true) || !in_array($restart, ['0','1',0,1], true)) {
+            return ['result'=>'failed','message'=>'Explicit debug and restart selections required'];
+        }
+        $config = \OPNsense\Core\Config::getInstance();
+        $config->lock();
+        $model = new General();
+        $previous = (string)$model->daemon_logging;
+        $levels = json_decode($previous ?: '{}', true);
+        if (!is_array($levels)) return ['result'=>'failed','message'=>'Invalid saved daemon logging settings'];
+        $expected = $request->getPost('state', null, '');
+        if (!is_string($expected) || !preg_match('/^[a-f0-9]{64}$/D', $expected)) {
+            return ['result'=>'failed','message'=>'Reopen the daemon settings before saving'];
+        }
+        $level = (string)$debug === '1' ? 'debug' : 'info';
+        $levels[substr($topic,0,-1)] = $level;
         $backend = new Backend();
-        $net = ['server' => $topic, 'pid' => $parts[1], 'ip' => $parts[2]];
-        $val = json_encode($net);
-        $response = $backend->configdpRun('opncell editServerConf', [$val]);
-        $result = json_decode((string)$response, true);
-        if (($result['result'] ?? '') !== 'saved') {
-            return $result ?? ['result' => 'failed', 'message' => 'Could not save the service configuration'];
+        $settings = ['server'=>$topic,'level'=>$level,'expected'=>$expected];
+        if ($parts[2] !== '') $settings['ip'] = $parts[2];
+        $result = json_decode((string)$backend->configdpRun('opncell editServerConf',[json_encode($settings)]),true);
+        if (($result['result'] ?? '') !== 'saved') return $result ?? ['result'=>'failed','message'=>'Unable to save service settings'];
+        try {
+            $model->daemon_logging = json_encode($levels, JSON_THROW_ON_ERROR);
+            $model->serializeToConfig();
+            $config->save();
+        } catch (\Throwable $error) {
+            if (isset($result['transaction'])) $backend->configdpRun('opncell editServerConf',
+                [json_encode(['operation'=>'rollback','transaction'=>$result['transaction']])]);
+            $model->daemon_logging = $previous;
+            $model->serializeToConfig();
+            return ['result'=>'failed','message'=>'Could not persist settings; YAML restored'];
         }
-        $backend->configdRun($topic . ' stop');
-        if ($backend->configdRun($topic . ' start') !== 'OK') {
-            return ['result' => 'failed', 'message' => 'Address saved, but the service failed to start'];
+        if ((string)$restart === '1') {
+            $response = trim((string)$backend->configdRun($topic.' restart'));
+            $status = (string)$backend->configdRun($topic.' status');
+            if ($response !== 'OK' || !str_contains($status,'is running')) {
+                return ['result'=>'saved','restart_required'=>true,'message'=>'Settings saved, but restart failed. Check the daemon log.'];
+            }
+            return ['result'=>'saved','restart_required'=>false,'message'=>'Settings saved and this daemon restarted.'];
         }
-        return $result;
+        return ['result'=>'saved','restart_required'=>true,'message'=>'Settings saved. Restart this daemon to apply the bind address and logging level.'];
     }
 
     private array $bindAddress = [

@@ -1,4 +1,4 @@
-<script src="/js/opncell/yaml-editor.js?v=53"></script>
+<script src="/js/opncell/yaml-editor.js?v=55"></script>
 <!-- Navigation bar -->
 <ul class="nav nav-tabs" data-tabs="tabs" id="maintabs">
     <li class="active"><a data-toggle="tab" href="#networks">{{ lang._('Network') }}</a></li>
@@ -115,11 +115,11 @@
             const overridesField = document.getElementById('general.yaml_overrides');
             if (overridesField && window.OPNcellYamlEditor) {
                 const row = $(overridesField).closest('tr');
-                const panel = $('<td colspan="3" style="padding:16px 12px"></td>');
+                const panel = $('<td colspan="3" style="padding:6px 12px"></td>');
                 row.empty().append(panel);
-                const heading = $('[id="control_label_general.ue_pool"]').clone(false).removeAttr('id').empty().css('margin', '8px 0 12px');
+                const heading = $('[id="control_label_general.ue_pool"]').clone(false).removeAttr('id').empty().css({'margin':'0', 'min-height':'32px', 'line-height':'32px'});
                 const help = $('<a href="#" id="help_for_general.yaml_overrides" class="showhelp" aria-label="Configuration editor help" aria-expanded="false" aria-controls="yaml-editor-help"><i class="fa fa-info-circle" aria-hidden="true"></i></a>');
-                const helpText = $('<div id="yaml-editor-help" class="hidden" data-for="help_for_general.yaml_overrides"></div>').append($('<small></small>').text('Edit the YAML associated with the selected deployment below. Changes are validated and previewed before Apply; only your edits become persistent overrides. Hnet keys are managed on the Hnet page.'));
+                const helpText = $('<div id="yaml-editor-help" class="hidden" data-for="help_for_general.yaml_overrides"></div>').append($('<small></small>').text('Optionally edit the YAML associated with the selected deployment below. Changes are validated and previewed before Apply; only your edits become persistent overrides. Hnet keys are managed on the Hnet page.'));
                 help.on('click', function (event) {
                     event.preventDefault();
                     helpText.toggleClass('hidden show');
@@ -132,28 +132,47 @@
                 syncHelpState();
                 new MutationObserver(syncHelpState).observe(helpText[0], {attributes:true, attributeFilter:['class']});
                 heading.append(help, document.createTextNode(' '), $('<b style="margin-left:2px"></b>').text('Deployment configurations'));
+                const editorPanel = $('<div id="deployment-yaml-editor" style="margin-top:8px" hidden></div>');
+                const editorToggle = $('<button type="button" class="btn btn-primary btn-sm" aria-expanded="false" aria-controls="deployment-yaml-editor" style="margin-left:12px;font-weight:700"></button>');
+                const toggleIcon = $('<i class="fa fa-chevron-right" aria-hidden="true"></i>');
+                const toggleLabel = $('<span></span>').text(' Show YAML editor');
+                editorToggle.append(toggleIcon, toggleLabel).on('click', function () {
+                    const open = editorToggle.attr('aria-expanded') !== 'true';
+                    editorToggle.attr('aria-expanded', String(open));
+                    editorPanel.prop('hidden', !open);
+                    toggleIcon.toggleClass('fa-chevron-right', !open).toggleClass('fa-chevron-down', open);
+                    toggleLabel.text(open ? ' Hide YAML editor' : ' Show YAML editor');
+                    if (open && combinedYamlEditor) combinedYamlEditor.view.requestMeasure();
+                });
+                heading.append(editorToggle);
                 panel.append(heading, helpText);
                 const alignEditorHelp = function () {
-                    const reference = $('[id="general.ue_pool"]');
-                    if (!reference.is(':visible')) return;
+                    const reference = $('#frm_general_settings input:visible, #frm_general_settings select:visible').filter(function () {
+                        return this.type !== 'radio' && this.type !== 'checkbox' && !$(this).closest(panel).length;
+                    }).last();
+                    if (!reference.length) return;
+                    editorToggle.css('margin-left', '12px');
+                    const toggleLeft = reference.offset().left - editorToggle.offset().left + 12;
+                    editorToggle.css('margin-left', Math.max(12, toggleLeft) + 'px');
                     const left = reference.offset().left - panel.offset().left - parseFloat(panel.css('padding-left'));
-                    const lineHeight = parseFloat(helpText.css('line-height')) || 20;
-                    helpText.css({'margin-left':Math.max(0, left) + 'px', 'margin-top':-lineHeight + 'px', 'margin-bottom':lineHeight + 'px'});
+                    helpText.css({'margin-left':Math.max(0, left) + 'px', 'margin-top':'4px', 'margin-bottom':'8px', 'line-height':'normal'});
                 };
                 alignEditorHelp();
                 $(window).on('resize.opncellEditorHelp', alignEditorHelp);
                 $('#maintabs a').on('shown.bs.tab', alignEditorHelp);
                 panel.append(overridesField);
                 $(overridesField).hide();
+                panel.append(editorPanel);
                 const editorField = document.createElement('textarea');
                 editorField.style.width = '100%';
                 editorField.setAttribute('aria-label', 'Deployment YAML configurations');
                 editorField.disabled = true;
-                panel.append(editorField);
-                const loading = $('<p role="status"></p>').text('Select a deployment type to load its configurations…').appendTo(panel);
+                editorPanel.append(editorField);
+                const loading = $('<p role="status"></p>').text('Select a deployment type to load its configurations…').appendTo(editorPanel);
                 combinedYamlField = editorField;
                 combinedYamlStatus = loading;
                 combinedYamlSchemaRequest = $.getJSON('/api/opncell/service/yamlSchema');
+                stripeVisibleRows();
 
             }
             const poolField = $('[id="general.ue_pool"]');
@@ -393,7 +412,7 @@
             }
         });
 
-        const noEditServices = ['open5gs-sgwcd', 'open5gs-pcrfd', 'mongod', 'open5gs-hssd'];
+        const noEditServices = ['mongod'];
 
         let gridOtherConfigs = $("#grid-other-configs").UIBootgrid({
             ajax: true,
@@ -514,23 +533,53 @@
         }
 
         function editServiceConfig(service, pid) {
+            const save = $("#btn_DialogServiceConfig_save");
+            const address = $('#addr');
+            const debug = $('#debug_logging');
+            const restart = $('#restart_daemon');
+            save.prop('disabled', true).off('click');
+            address.val('').prop('disabled', true);
+            debug.prop('checked', false).prop('disabled', true);
+            restart.prop('checked', false);
+            let notice = $('#daemon-settings-notice');
+            if (!notice.length) notice = $('<div id="daemon-settings-notice"></div>').css({'padding':'12px 15px','margin-bottom':'10px','border-bottom':'1px solid #eee'}).prependTo('#DialogServiceConfig .modal-body');
+            notice.text('Loading settings…');
             $('#DialogServiceConfig').modal({backdrop: 'static', keyboard: false});
-
-            $("#btn_DialogServiceConfig_save").off('click').on('click', function () {
-                const address = $("#addr").val();
-                const params = [service, pid, address].map(encodeURIComponent).join(",");
-                ajaxCall("/api/opncell/general/editServerConfig/" + params, {}, function (data) {
-                    if (data.result !== "saved") {
-                        BootstrapDialog.alert(data.message || "{{ lang._('Could not save the service configuration') }}");
-                        return;
-                    }
-                    $('#DialogServiceConfig').modal('hide');
-                    gridOtherConfigs.bootgrid('reload');
+            $.getJSON('/api/opncell/general/getServerConfig/' + encodeURIComponent(service)).done(function (settings) {
+                if (settings.result !== 'ok') {
+                    BootstrapDialog.alert(settings.message || 'Unable to read daemon settings');
+                    return;
+                }
+                notice.empty().append(
+                    $('<div></div>').append($('<strong></strong>').text(service), document.createTextNode(' · Configured logging level: '), $('<strong></strong>').text(settings.level)),
+                    $('<small class="text-muted"></small>').css({'display':'block','margin-top':'4px'}).text('Changes take effect after restarting this daemon. Restart now is optional.')
+                );
+                address.val(settings.address || '').prop('disabled', !settings.bind_editable);
+                debug.prop('checked', settings.debug_logging).prop('disabled', false);
+                save.prop('disabled', false).on('click', function () {
+                    const params = [service, pid, settings.bind_editable ? address.val() : ''].map(encodeURIComponent).join(',');
+                    const payload = {debug_logging:debug.is(':checked') ? '1':'0', restart:restart.is(':checked') ? '1':'0', state:settings.state};
+                    save.prop('disabled',true);
+                    ajaxCall('/api/opncell/general/editServerConfig/' + params, payload, function (data) {
+                        save.prop('disabled',false);
+                        if (data.result !== 'saved') {
+                            BootstrapDialog.alert(data.message || 'Could not save daemon settings');
+                            return;
+                        }
+                        $('#DialogServiceConfig').modal('hide');
+                        gridOtherConfigs.bootgrid('reload');
+                        if (combinedYamlNetwork && combinedYamlField.value === combinedYamlOriginal) {
+                            delete combinedYamlDrafts[combinedYamlNetwork];
+                            const network = combinedYamlNetwork;
+                            combinedYamlNetwork = null;
+                            combinedYamlState = null;
+                            loadDeploymentYaml(network);
+                        }
+                        BootstrapDialog.alert(data.message);
+                    });
                 });
-
-            });
+            }).fail(function () { BootstrapDialog.alert('Unable to read daemon settings'); });
         }
-
 
         $('#configTab').on('click', () => gridOtherConfigs.bootgrid('reload'));
 

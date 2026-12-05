@@ -24,6 +24,25 @@ class Overrides(unittest.TestCase):
             with self.subTest(text=text),self.assertRaises((ValueError,yaml.YAMLError)):c.parse_overrides(text)
 
 class Configuration(unittest.TestCase):
+    def test_quoted_capacities_normalize_without_changing_other_fields(self):
+        from reconfigure import normalize_capacities
+        doc={'global':{'max':{'ue':'1024','peer':'64','other':'007'}},'mnc':'01'}
+        normalize_capacities(doc)
+        self.assertEqual(doc,{'global':{'max':{'ue':1024,'peer':64,'other':'007'}},'mnc':'01'})
+        path=self.manager.directory/'upf.yaml'
+        original=yaml.safe_load(path.read_text());original['global']['max']={'ue':'1024','peer':'64'}
+        path.write_text(yaml.safe_dump(original))
+        snapshot=self.manager.editor_snapshot(scopes=['upf'])
+        self.assertEqual(self.manager.editor_changes(snapshot['text'],snapshot['state'],scopes=['upf']), '')
+        plan=self.manager.plan({**self.general,'ue_pool':'','yaml_overrides':''})
+        self.assertEqual(plan['documents']['upf']['global']['max'],{'ue':1024,'peer':64})
+    def test_capacities_accept_non_powers_of_two_and_reject_invalid_counts(self):
+        from reconfigure import render
+        self.assertEqual(render({**self.general, 'ue':'1500', 'peer':'75'}, self.manager.read())['upf']['global']['max'], {'ue':1500, 'peer':75})
+        for key in ('ue', 'peer'):
+            for value in ('0', '-1', '1.5', '1e3', '', ' 64', True, 1.5):
+                with self.subTest(key=key,value=value), self.assertRaisesRegex(ValueError, 'positive whole number'):
+                    render({**self.general,key:value}, self.manager.read())
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
         self.root=pathlib.Path(self.temp.name);self.manager=c.ConfigurationManager(self.root)

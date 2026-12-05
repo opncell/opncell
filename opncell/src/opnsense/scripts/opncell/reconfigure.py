@@ -5,6 +5,15 @@ import copy
 import json
 import sys
 
+def normalize_capacities(document):
+    """Keep legacy quoted capacity counts numeric without changing their values."""
+    maximum = document.get('global', {}).get('max', {})
+    if isinstance(maximum, dict):
+        for key in ('ue', 'peer'):
+            value = maximum.get(key)
+            if isinstance(value, str) and value.isascii() and value.isdecimal() and int(value) > 0:
+                maximum[key] = int(value)
+
 def repair_logging(document):
     """Move ignored nested severity to logger.level, retaining explicit root severity."""
     logger = document.get('logger', {})
@@ -25,7 +34,14 @@ def render(general, documents):
     upf_addr = general.get('upf_gtpu')
     new_mcc, new_mnc = general['mcc'], general['mnc']
     new_tac, network_name = general['tac'], general['network_name']
-    ue, peer = int(general['ue']), int(general['peer'])
+    capacities = []
+    for key, label in (('ue', 'Hosted Devices'), ('peer', 'Node B Radios')):
+        value = general[key]
+        text = str(value)
+        if type(value) not in (str, int) or not text.isascii() or not text.isdecimal() or text.startswith('0'):
+            raise ValueError(label + ' must be a positive whole number')
+        capacities.append(int(text))
+    ue, peer = capacities
     network = general['network']
     sst = int(general.get('sst', 1))
     if not 1 <= sst <= 255:

@@ -55,13 +55,20 @@
         <yaml_overrides type="TextField">
             <Required>N</Required>
         </yaml_overrides>
-        <ue type="NumericField">
+        <daemon_logging type="TextField">
+            <Required>N</Required>
+        </daemon_logging>
+        <ue type="TextField">
             <Required>Y</Required>
             <default>1024</default>
+            <mask>/^[1-9][0-9]*$/D</mask>
+            <ValidationMessage>Enter a positive whole number of hosted devices.</ValidationMessage>
         </ue>
-        <peer type="NumericField">
+        <peer type="TextField">
             <Required>Y</Required>
             <default>64</default>
+            <mask>/^[1-9][0-9]*$/D</mask>
+            <ValidationMessage>Enter a positive whole number of radio peers.</ValidationMessage>
         </peer>
         <enablefour type="BooleanField">
             <Required>Y</Required>

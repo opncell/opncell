@@ -120,6 +120,17 @@ def session_row(doc, daemon):
         raise ValueError('UE pool editing requires exactly one IPv4 session in both SMF and UPF; multiple DNN pools need explicit per-pool management')
     return ipv4[0]
 
+def apply_daemon_logging(documents, settings):
+    from verify_boot import ALL
+    levels = json.loads(settings or '{}')
+    if not isinstance(levels, dict): raise ValueError('Invalid daemon logging settings')
+    for scope, level in levels.items():
+        if scope not in ALL or level not in ('info', 'debug'): raise ValueError('Invalid daemon logging setting')
+        if scope in documents:
+            logger=documents[scope].setdefault('logger', {})
+            logger['level']=level
+            if isinstance(logger.get('file'),dict):logger['file'].pop('level',None)
+
 class ConfigurationManager:
     def __init__(self, root=Path('/')):
         self.root = Path(root)
@@ -152,7 +163,11 @@ class ConfigurationManager:
         saved = xml.findtext('./OPNsense/opncell/general/yaml_overrides', '') or ''
         patches = parse_overrides(saved)
         state = hashlib.sha256(json.dumps({'documents': selected, 'saved': saved, 'network':network}, sort_keys=True).encode()).hexdigest()
+        from reconfigure import normalize_capacities
+        for document in selected.values(): normalize_capacities(document)
         display = {name: merge(doc, patches.get(name, {})) for name, doc in selected.items()}
+        for document in display.values(): normalize_capacities(document)
+        apply_daemon_logging(display, xml.findtext('./OPNsense/opncell/general/daemon_logging', ''))
         text = '# Current configuration for the selected Open5GS deployment.\n# Edit values below; only your changes are stored as persistent overrides.\n' + yaml.safe_dump(display, sort_keys=False, allow_unicode=True)
         return {'result': 'ok', 'text': text, 'state': state, 'daemons': list(selected), 'network':network, '_documents': selected, '_patches': patches}
 
@@ -161,6 +176,8 @@ class ConfigurationManager:
         if expected != snapshot['state']:
             raise ValueError('Daemon configuration changed; reload the editor before applying')
         proposed = parse_overrides(text, full_document=True)
+        from reconfigure import normalize_capacities
+        for document in proposed.values(): normalize_capacities(document)
         current = snapshot['_documents']
         if set(proposed) != set(current):
             raise ValueError('Keep every displayed daemon section; change settings within its section')
@@ -245,6 +262,11 @@ class ConfigurationManager:
                 if 'range' in row or 'range' in row.get('pool',{}):
                     raise ValueError('Remove explicit session allocation ranges before changing the managed UE pool')
                 row['subnet']=str(network);row['gateway']=gateway
+        apply_daemon_logging(baseline, general.get('daemon_logging',''))
+        apply_daemon_logging(restored, general.get('daemon_logging',''))
+        from reconfigure import normalize_capacities
+        for document in baseline.values(): normalize_capacities(document)
+        for document in restored.values(): normalize_capacities(document)
         changed={name:doc for name,doc in restored.items() if doc!=docs[name]}
         state=hashlib.sha256(json.dumps({'general':general,'documents':docs,'overlay':old,'xml':hashlib.sha256(self.config.read_bytes()).hexdigest()},sort_keys=True,default=str).encode()).hexdigest()
         diff=''

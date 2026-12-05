@@ -180,3 +180,10 @@ opnsense/scripts/opncell/read_subscriber.py
 share/opncell/installer/upgrade-cellular.py
 www/js/opncell/yaml-editor.js
 www/js/opncell/yaml-editor.LICENSES.txt
+opnsense/mvc/app/controllers/OPNsense/OPNCell/Api/DashboardController.php
+opnsense/scripts/opncell/dashboard_metrics.py
+opnsense/www/js/widgets/Cellular.js
+opnsense/www/js/widgets/Metadata/OPNcell.xml
+opnsense/scripts/opncell/active_subscribers.py
+opnsense/mvc/app/controllers/OPNsense/OPNCell/Api/ActiveSubscribersController.php
+www/js/opncell/active-subscribers.js

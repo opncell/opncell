@@ -55,14 +55,14 @@ class OpncoreMMELogFormat(NewBaseLogFormat):
         # Grab the log level Put in a try block because each service on startup has
         # "Open5GS daemon v2.6.6-26-ge12b1be" which breaks.
 
-        options = {"INFO": 6, "ERROR": 3, "FATAL": 2, "WARNING":4 }
+        options = {"INFO": 6, "ERROR": 3, "FATAL": 2, "WARN": 4, "WARNING": 4, "DEBUG": 7, "TRACE": 7}
         try:
             severity = self._parts[3].strip(":")
             if severity in options:
                 return options[severity]
             return None
         except:
-            return options["INFO"]
+            return None
 
     @property
     def process_name(self):
@@ -81,10 +81,7 @@ class OpncoreMMELogFormat(NewBaseLogFormat):
             # Only grab the leftover message
             return self._parts[4].strip()
         except:
-            if len(self._parts) > 1:
-                return f"{self._parts[0]} {self._parts[1]} {self._parts[2] }"
-            else:
-                return f"{self._parts[0]}"
+            return self._line.strip()
 
 # UPF
 class OpncoreUPFLogFormat(NewBaseLogFormat):
@@ -118,14 +115,14 @@ class OpncoreUPFLogFormat(NewBaseLogFormat):
         # Grab the log level Put in a try block because each service on startup has
         # "Open5GS daemon v2.6.6-26-ge12b1be" which breaks.
 
-        options = {"INFO": 6, "ERROR": 3, "FATAL": 2, "WARNING":4 }
+        options = {"INFO": 6, "ERROR": 3, "FATAL": 2, "WARN": 4, "WARNING": 4, "DEBUG": 7, "TRACE": 7}
         try:
             severity = self._parts[3].strip(":")
             if severity in options:
                 return options[severity]
             return None
         except:
-            return options["INFO"]
+            return None
 
     @property
     def process_name(self):
@@ -143,10 +140,7 @@ class OpncoreUPFLogFormat(NewBaseLogFormat):
             # Only grab the left over message
             return self._parts[4].strip()
         except:
-            if len(self._parts) > 1:
-                return f"{self._parts[0]} {self._parts[1]} {self._parts[2] }"
-            else:
-                return f"{self._parts[0]}"
+            return self._line.strip()
 
 
 
@@ -182,14 +176,14 @@ class OpncoreUDMLogFormat(NewBaseLogFormat):
         # Grab the log level Put in a try block because each service on startup has
         # "Open5GS daemon v2.6.6-26-ge12b1be" which breaks.
 
-        options = {"INFO": 6, "ERROR": 3, "FATAL": 2, "WARNING":4 }
+        options = {"INFO": 6, "ERROR": 3, "FATAL": 2, "WARN": 4, "WARNING": 4, "DEBUG": 7, "TRACE": 7}
         try:
             severity = self._parts[3].strip(":")
             if severity in options:
                 return options[severity]
             return None
         except:
-            return options["INFO"]
+            return None
 
     @property
     def process_name(self):
@@ -208,10 +202,7 @@ class OpncoreUDMLogFormat(NewBaseLogFormat):
             # Only grab the left over message
             return self._parts[4].strip()
         except:
-            if len(self._parts) > 1:
-                return f"{self._parts[0]} {self._parts[1]} {self._parts[2] }"
-            else:
-                return f"{self._parts[0]}"
+            return self._line.strip()
 
 
 # SGWC
@@ -246,14 +237,14 @@ class OpncoreSGWCLogFormat(NewBaseLogFormat):
         # Grab the log level Put in a try block because each service on startup has
         # "Open5GS daemon v2.6.6-26-ge12b1be" which breaks.
 
-        options = {"INFO": 6, "ERROR": 3, "FATAL": 2, "WARNING":4 }
+        options = {"INFO": 6, "ERROR": 3, "FATAL": 2, "WARN": 4, "WARNING": 4, "DEBUG": 7, "TRACE": 7}
         try:
             severity = self._parts[3].strip(":")
             if severity in options:
                 return options[severity]
             return None
         except:
-            return options["INFO"]
+            return None
 
     @property
     def process_name(self):
@@ -272,10 +263,7 @@ class OpncoreSGWCLogFormat(NewBaseLogFormat):
             # Only grab the left over message
             return self._parts[4].strip()
         except:
-            if len(self._parts) > 1:
-                return f"{self._parts[0]} {self._parts[1]} {self._parts[2] }"
-            else:
-                return f"{self._parts[0]}"
+            return self._line.strip()
 
 #SGWU
 class OpncoreSGWULogFormat(NewBaseLogFormat):
@@ -309,14 +297,14 @@ class OpncoreSGWULogFormat(NewBaseLogFormat):
         # Grab the log level Put in a try block because each service on startup has
         # "Open5GS daemon v2.6.6-26-ge12b1be" which breaks.
 
-        options = {"INFO": 6, "ERROR": 3, "FATAL": 2, "WARNING":4 }
+        options = {"INFO": 6, "ERROR": 3, "FATAL": 2, "WARN": 4, "WARNING": 4, "DEBUG": 7, "TRACE": 7}
         try:
             severity = self._parts[3].strip(":")
             if severity in options:
                 return options[severity]
             return None
         except:
-            return options["INFO"]
+            return None
 
     @property
     def process_name(self):
@@ -335,10 +323,7 @@ class OpncoreSGWULogFormat(NewBaseLogFormat):
             # Only grab the left over message
             return self._parts[4].strip()
         except:
-            if len(self._parts) > 1:
-                return f"{self._parts[0]} {self._parts[1]} {self._parts[2] }"
-            else:
-                return f"{self._parts[0]}"
+            return self._line.strip()
 
 #PCRF
 class OpncorePCRFLogFormat(NewBaseLogFormat):
@@ -372,14 +357,14 @@ class OpncorePCRFLogFormat(NewBaseLogFormat):
         # Grab the log level Put in a try block because each service on startup has
         # "Open5GS daemon v2.6.6-26-ge12b1be" which breaks.
 
-        options = {"INFO": 6, "ERROR": 3, "FATAL": 2, "WARNING":4 }
+        options = {"INFO": 6, "ERROR": 3, "FATAL": 2, "WARN": 4, "WARNING": 4, "DEBUG": 7, "TRACE": 7}
         try:
             severity = self._parts[3].strip(":")
             if severity in options:
                 return options[severity]
             return None
         except:
-            return options["INFO"]
+            return None
 
     @property
     def process_name(self):
@@ -398,10 +383,7 @@ class OpncorePCRFLogFormat(NewBaseLogFormat):
             # Only grab the left over message
             return self._parts[4].strip()
         except:
-            if len(self._parts) > 1:
-                return f"{self._parts[0]} {self._parts[1]} {self._parts[2] }"
-            else:
-                return f"{self._parts[0]}"
+            return self._line.strip()
 
 #SMF
 class OpncoreSMFLogFormat(NewBaseLogFormat):
@@ -435,14 +417,14 @@ class OpncoreSMFLogFormat(NewBaseLogFormat):
         # Grab the log level Put in a try block because each service on startup has
         # "Open5GS daemon v2.6.6-26-ge12b1be" which breaks.
 
-        options = {"INFO": 6, "ERROR": 3, "FATAL": 2, "WARNING":4 }
+        options = {"INFO": 6, "ERROR": 3, "FATAL": 2, "WARN": 4, "WARNING": 4, "DEBUG": 7, "TRACE": 7}
         try:
             severity = self._parts[3].strip(":")
             if severity in options:
                 return options[severity]
             return None
         except:
-            return options["INFO"]
+            return None
 
     @property
     def process_name(self):
@@ -461,10 +443,7 @@ class OpncoreSMFLogFormat(NewBaseLogFormat):
             # Only grab the left over message
             return self._parts[4].strip()
         except:
-            if len(self._parts) > 1:
-                return f"{self._parts[0]} {self._parts[1]} {self._parts[2] }"
-            else:
-                return f"{self._parts[0]}"
+            return self._line.strip()
 
 #NRF
 class OpncoreNRFLogFormat(NewBaseLogFormat):
@@ -498,14 +477,14 @@ class OpncoreNRFLogFormat(NewBaseLogFormat):
         # Grab the log level Put in a try block because each service on startup has
         # "Open5GS daemon v2.6.6-26-ge12b1be" which breaks.
 
-        options = {"INFO": 6, "ERROR": 3, "FATAL": 2, "WARNING":4 }
+        options = {"INFO": 6, "ERROR": 3, "FATAL": 2, "WARN": 4, "WARNING": 4, "DEBUG": 7, "TRACE": 7}
         try:
             severity = self._parts[3].strip(":")
             if severity in options:
                 return options[severity]
             return None
         except:
-            return options["INFO"]
+            return None
 
     @property
     def process_name(self):
@@ -524,10 +503,7 @@ class OpncoreNRFLogFormat(NewBaseLogFormat):
             # Only grab the left over message
             return self._parts[4].strip()
         except:
-            if len(self._parts) > 1:
-                return f"{self._parts[0]} {self._parts[1]} {self._parts[2] }"
-            else:
-                return f"{self._parts[0]}"
+            return self._line.strip()
 
 #SCP
 class OpncoreSCPLogFormat(NewBaseLogFormat):
@@ -561,14 +537,14 @@ class OpncoreSCPLogFormat(NewBaseLogFormat):
         # Grab the log level Put in a try block because each service on startup has
         # "Open5GS daemon v2.6.6-26-ge12b1be" which breaks.
 
-        options = {"INFO": 6, "ERROR": 3, "FATAL": 2, "WARNING":4 }
+        options = {"INFO": 6, "ERROR": 3, "FATAL": 2, "WARN": 4, "WARNING": 4, "DEBUG": 7, "TRACE": 7}
         try:
             severity = self._parts[3].strip(":")
             if severity in options:
                 return options[severity]
             return None
         except:
-            return options["INFO"]
+            return None
 
     @property
     def process_name(self):
@@ -587,10 +563,7 @@ class OpncoreSCPLogFormat(NewBaseLogFormat):
             # Only grab the left over message
             return self._parts[4].strip()
         except:
-            if len(self._parts) > 1:
-                return f"{self._parts[0]} {self._parts[1]} {self._parts[2] }"
-            else:
-                return f"{self._parts[0]}"
+            return self._line.strip()
 
 #AMF
 class OpncoreAMFLogFormat(NewBaseLogFormat):
@@ -624,14 +597,14 @@ class OpncoreAMFLogFormat(NewBaseLogFormat):
         # Grab the log level Put in a try block because each service on startup has
         # "Open5GS daemon v2.6.6-26-ge12b1be" which breaks.
 
-        options = {"INFO": 6, "ERROR": 3, "FATAL": 2, "WARNING":4 }
+        options = {"INFO": 6, "ERROR": 3, "FATAL": 2, "WARN": 4, "WARNING": 4, "DEBUG": 7, "TRACE": 7}
         try:
             severity = self._parts[3].strip(":")
             if severity in options:
                 return options[severity]
             return None
         except:
-            return options["INFO"]
+            return None
 
     @property
     def process_name(self):
@@ -650,10 +623,7 @@ class OpncoreAMFLogFormat(NewBaseLogFormat):
             # Only grab the left over message
             return self._parts[4].strip()
         except:
-            if len(self._parts) > 1:
-                return f"{self._parts[0]} {self._parts[1]} {self._parts[2] }"
-            else:
-                return f"{self._parts[0]}"
+            return self._line.strip()
 
 #AUSF
 class OpncoreAUSFLogFormat(NewBaseLogFormat):
@@ -687,14 +657,14 @@ class OpncoreAUSFLogFormat(NewBaseLogFormat):
         # Grab the log level Put in a try block because each service on startup has
         # "Open5GS daemon v2.6.6-26-ge12b1be" which breaks.
 
-        options = {"INFO": 6, "ERROR": 3, "FATAL": 2, "WARNING":4 }
+        options = {"INFO": 6, "ERROR": 3, "FATAL": 2, "WARN": 4, "WARNING": 4, "DEBUG": 7, "TRACE": 7}
         try:
             severity = self._parts[3].strip(":")
             if severity in options:
                 return options[severity]
             return None
         except:
-            return options["INFO"]
+            return None
 
     @property
     def process_name(self):
@@ -713,10 +683,7 @@ class OpncoreAUSFLogFormat(NewBaseLogFormat):
             # Only grab the left over message
             return self._parts[4].strip()
         except:
-            if len(self._parts) > 1:
-                return f"{self._parts[0]} {self._parts[1]} {self._parts[2] }"
-            else:
-                return f"{self._parts[0]}"
+            return self._line.strip()
 
 #UDR
 class OpncoreUDRLogFormat(NewBaseLogFormat):
@@ -750,14 +717,14 @@ class OpncoreUDRLogFormat(NewBaseLogFormat):
         # Grab the log level Put in a try block because each service on startup has
         # "Open5GS daemon v2.6.6-26-ge12b1be" which breaks.
 
-        options = {"INFO": 6, "ERROR": 3, "FATAL": 2, "WARNING":4 }
+        options = {"INFO": 6, "ERROR": 3, "FATAL": 2, "WARN": 4, "WARNING": 4, "DEBUG": 7, "TRACE": 7}
         try:
             severity = self._parts[3].strip(":")
             if severity in options:
                 return options[severity]
             return None
         except:
-            return options["INFO"]
+            return None
 
     @property
     def process_name(self):
@@ -776,10 +743,7 @@ class OpncoreUDRLogFormat(NewBaseLogFormat):
             # Only grab the left over message
             return self._parts[4].strip()
         except:
-            if len(self._parts) > 1:
-                return f"{self._parts[0]} {self._parts[1]} {self._parts[2] }"
-            else:
-                return f"{self._parts[0]}"
+            return self._line.strip()
 
 #PCF
 class OpncorePCFLogFormat(NewBaseLogFormat):
@@ -813,14 +777,14 @@ class OpncorePCFLogFormat(NewBaseLogFormat):
         # Grab the log level Put in a try block because each service on startup has
         # "Open5GS daemon v2.6.6-26-ge12b1be" which breaks.
 
-        options = {"INFO": 6, "ERROR": 3, "FATAL": 2, "WARNING":4 }
+        options = {"INFO": 6, "ERROR": 3, "FATAL": 2, "WARN": 4, "WARNING": 4, "DEBUG": 7, "TRACE": 7}
         try:
             severity = self._parts[3].strip(":")
             if severity in options:
                 return options[severity]
             return None
         except:
-            return options["INFO"]
+            return None
 
     @property
     def process_name(self):
@@ -839,10 +803,7 @@ class OpncorePCFLogFormat(NewBaseLogFormat):
             # Only grab the left over message
             return self._parts[4].strip()
         except:
-            if len(self._parts) > 1:
-                return f"{self._parts[0]} {self._parts[1]} {self._parts[2] }"
-            else:
-                return f"{self._parts[0]}"
+            return self._line.strip()
 
 #BSF
 class OpncoreBSFLogFormat(NewBaseLogFormat):
@@ -876,14 +837,14 @@ class OpncoreBSFLogFormat(NewBaseLogFormat):
         # Grab the log level Put in a try block because each service on startup has
         # "Open5GS daemon v2.6.6-26-ge12b1be" which breaks.
 
-        options = {"INFO": 6, "ERROR": 3, "FATAL": 2, "WARNING":4 }
+        options = {"INFO": 6, "ERROR": 3, "FATAL": 2, "WARN": 4, "WARNING": 4, "DEBUG": 7, "TRACE": 7}
         try:
             severity = self._parts[3].strip(":")
             if severity in options:
                 return options[severity]
             return None
         except:
-            return options["INFO"]
+            return None
 
     @property
     def process_name(self):
@@ -902,10 +863,7 @@ class OpncoreBSFLogFormat(NewBaseLogFormat):
             # Only grab the left over message
             return self._parts[4].strip()
         except:
-            if len(self._parts) > 1:
-                return f"{self._parts[0]} {self._parts[1]} {self._parts[2] }"
-            else:
-                return f"{self._parts[0]}"
+            return self._line.strip()
 
 #HSS
 class OpncoreHSSLogFormat(NewBaseLogFormat):
@@ -939,14 +897,14 @@ class OpncoreHSSLogFormat(NewBaseLogFormat):
         # Grab the log level Put in a try block because each service on startup has
         # "Open5GS daemon v2.6.6-26-ge12b1be" which breaks.
 
-        options = {"INFO": 6, "ERROR": 3, "FATAL": 2, "WARNING":4 }
+        options = {"INFO": 6, "ERROR": 3, "FATAL": 2, "WARN": 4, "WARNING": 4, "DEBUG": 7, "TRACE": 7}
         try:
             severity = self._parts[3].strip(":")
             if severity in options:
                 return options[severity]
             return None
         except:
-            return options["INFO"]
+            return None
 
     @property
     def process_name(self):
@@ -966,10 +924,7 @@ class OpncoreHSSLogFormat(NewBaseLogFormat):
             # Only grab the left over message
             return self._parts[4].strip()
         except:
-            if len(self._parts) > 1:
-                return f"{self._parts[0]} {self._parts[1]} {self._parts[2] }"
-            else:
-                return f"{self._parts[0]}"
+            return self._line.strip()
 
 #Mongod
 class OpncoreMongoLogFormat(NewBaseLogFormat):
@@ -1030,7 +985,4 @@ class OpncoreMongoLogFormat(NewBaseLogFormat):
             # Only grab the left over message
             return f"{self._parts[4].strip('}')} {self._parts[5].strip('}')}"
         except:
-            if len(self._parts) > 1:
-                return f"{self._parts[0]} {self._parts[1]} {self._parts[2] }"
-            else:
-                return f"{self._parts[0]}"
+            return self._line.strip()

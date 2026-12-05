@@ -1,0 +1,40 @@
+<metadata>
+    <cellular>
+        <filename>Cellular.js</filename>
+        <link>/ui/opncell/general</link>
+        <endpoints><endpoint>/api/opncell/dashboard/metrics</endpoint></endpoints>
+        <translations>
+            <title>Cellular</title>
+            <deployment>Deployment</deployment>
+            <unconfigured>Not configured</unconfigured>
+            <registered>Registered devices</registered>
+            <connected>Radio-connected devices</connected>
+            <radios>Connected Node B radios</radios>
+            <sessions>MME/AMF sessions</sessions>
+            <sessiondevices>Devices with SMF contexts</sessiondevices>
+            <upfsessions>UPF sessions</upfsessions>
+            <notsupported>Not exposed by MME</notsupported>
+            <registrationhelp>Open5GS 2.8 MME does not expose an exact registered-device gauge. Connected devices and sessions are separate counts.</registrationhelp>
+            <slicehelp>5G registration gauge by PLMN and slice. A device can belong to multiple slices; these rows are not summed.</slicehelp>
+            <unavailable>Unavailable</unavailable>
+            <memory>Daemon resources</memory>
+            <showresources>Show daemon resources</showresources>
+            <hideresources>Hide daemon resources</hideresources>
+            <daemon>Daemon</daemon>
+            <state>State</state>
+            <cpu>CPU %</cpu>
+            <sampling>Sampling…</sampling>
+            <resident>Mem</resident>
+            <running>Running</running>
+            <stopped>Stopped</stopped>
+            <cpusum>Summed processor utilization</cpusum>
+            <cpuhelp>CPU time used between samples divided by the actual elapsed time, including MongoDB. Normally sampled about every 15 seconds. 100% is one CPU core; multithreaded totals may exceed 100%.</cpuhelp>
+            <memorysum>Summed daemon RSS</memorysum>
+            <rsshelp>CPU is measured between samples; multithreaded daemons may exceed 100%. RSS is resident process memory. The sum includes MongoDB and can count shared pages more than once; it is not unique physical memory usage.</rsshelp>
+            <updated>Updated</updated>
+            <failed>Failed daemons</failed>
+            <failedhelp>Required daemons for the selected deployment, including MongoDB, that are not running. Unused daemons are excluded.</failedhelp>
+            <refreshfailed>Unable to refresh cellular metrics. Displayed counts have been cleared.</refreshfailed>
+        </translations>
+    </cellular>
+</metadata>

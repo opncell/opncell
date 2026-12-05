@@ -1,6 +1,6 @@
 import {search, searchKeymap} from '@codemirror/search';
 import {EditorView, lineNumbers, keymap} from '@codemirror/view';
-import {syntaxHighlighting, defaultHighlightStyle, indentOnInput, indentUnit, foldGutter, foldKeymap, foldAll, unfoldAll} from '@codemirror/language';
+import {syntaxHighlighting, defaultHighlightStyle, indentOnInput, indentUnit, foldGutter, foldKeymap, foldAll, unfoldAll, foldedRanges, forceParsing} from '@codemirror/language';
 import {yaml} from '@codemirror/lang-yaml';
 import {autocompletion, startCompletion} from '@codemirror/autocomplete';
 import {linter} from '@codemirror/lint';
@@ -14,21 +14,46 @@ window.OPNcellYamlEditor = function (textarea, schema, request, originalText = n
   const toolbar = document.createElement('div');
   toolbar.style.marginBottom = '8px';
   const complete = document.createElement('button');
-  complete.type = 'button'; complete.className = 'btn btn-primary'; complete.style.fontWeight = '700';
+  complete.type = 'button'; complete.className = 'btn btn-primary btn-sm'; complete.style.fontWeight = '700';
   complete.textContent = 'Suggest fields';
-  const hint = document.createElement('span');
-  const mac = /Mac|iPhone|iPad/.test(navigator.platform);
-  hint.textContent = ` ${mac ? '⌘⇧Space' : 'Ctrl-Space'}: suggestions · ${mac ? '⌘F' : 'Ctrl-F'}: search · gutter arrows: fold sections`;
+  const hint = document.createElement('button');
+  hint.type = 'button'; hint.className = 'btn btn-link';
+  Object.assign(hint.style, {padding:'0', color:'inherit', fontSize:'inherit', whiteSpace:'normal', textAlign:'left'});
+  hint.title = 'Click to cycle shortcut instructions: macOS, Windows, Linux';
+  const platform = navigator.userAgentData?.platform || navigator.platform || '';
+  const shortcuts = [
+    {os:'macOS', suggest:'⌘⇧Space', search:'⌘F'},
+    {os:'Windows', suggest:'Ctrl-Space', search:'Ctrl-F'},
+    {os:'Linux', suggest:'Ctrl-Space', search:'Ctrl-F'}
+  ];
+  let shortcutIndex = /Mac|iPhone|iPad/i.test(platform) ? 0 : /Win/i.test(platform) ? 1 : 2;
+  function showShortcuts() {
+    const keys = shortcuts[shortcutIndex];
+    hint.textContent = `${keys.os} · ${keys.suggest}: suggestions · ${keys.search}: search · gutter arrows: fold sections`;
+    hint.setAttribute('aria-label', hint.textContent + '. Activate to show shortcuts for ' + shortcuts[(shortcutIndex + 1) % shortcuts.length].os);
+  }
+  showShortcuts();
+  hint.addEventListener('click', () => {shortcutIndex = (shortcutIndex + 1) % shortcuts.length; showShortcuts();});
 
   toolbar.style.display = 'flex'; toolbar.style.gap = '8px'; toolbar.style.flexWrap = 'wrap'; toolbar.style.alignItems = 'center';
   function button(label, action) {
     const button = document.createElement('button'); button.type = 'button';
-    button.className = 'btn btn-primary'; button.style.fontWeight = '700'; button.textContent = label;
+    button.className = 'btn btn-primary btn-sm'; button.style.fontWeight = '700'; button.textContent = label;
     button.addEventListener('click', action); toolbar.append(button);
+    return button;
   }
   toolbar.append(complete);
-  button('Collapse sections', () => foldAll(view));
-  button('Expand sections', () => unfoldAll(view));
+  const sectionToggle = button('Collapse sections', () => {
+    if (foldedRanges(view.state).size) {
+      unfoldAll(view);
+    } else {
+      forceParsing(view, view.state.doc.length, 200);
+      foldAll(view);
+    }
+  });
+  function syncSectionToggle(state) {
+    sectionToggle.textContent = foldedRanges(state).size ? 'Expand sections' : 'Collapse sections';
+  }
   button('Reset edits', () => view.dispatch({changes:{from:0,to:view.state.doc.length,insert:initialText}}));
   toolbar.append(hint); host.append(toolbar);
   const status = document.createElement('div');
@@ -100,12 +125,14 @@ window.OPNcellYamlEditor = function (textarea, schema, request, originalText = n
         })};
       }]}), linter(lint, {delay:500}),
       EditorView.updateListener.of(update => {
+        syncSectionToggle(update.state);
         if (update.docChanged) {
           textarea.value = update.state.doc.toString();
           window.jQuery(textarea).trigger('input').trigger('change');
         }
       })], parent:host
   });
+  syncSectionToggle(view.state);
   host.append(status, issues); textarea.style.display = 'none';
   complete.addEventListener('click', () => {view.focus();startCompletion(view);});
   // Form reloads and successful applies can update the underlying textarea.

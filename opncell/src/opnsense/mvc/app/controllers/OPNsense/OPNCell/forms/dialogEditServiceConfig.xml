@@ -6,4 +6,16 @@
         <type>text</type>
         <allownew>false</allownew>
     </field>
+    <field>
+        <id>debug_logging</id>
+        <label>Debug logging</label>
+        <type>checkbox</type>
+        <help>Off: Info, Warn, Error and Fatal. On: also include Debug. Trace is excluded. Applies only to this daemon and persists across topology changes. A restart is required.</help>
+    </field>
+    <field>
+        <id>restart_daemon</id>
+        <label>Restart this daemon now</label>
+        <type>checkbox</type>
+        <help>Optional. Leave unchecked to save without interruption; restart this daemon later to apply the settings.</help>
+    </field>
 </form>

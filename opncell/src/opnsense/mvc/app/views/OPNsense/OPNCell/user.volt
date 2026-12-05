@@ -28,7 +28,8 @@ POSSIBILITY OF SUCH DAMAGE.
 #}
 
 <ul class="nav nav-tabs" data-tabs="tabs" id="maintabs">
-    <li id="ProfileList" class="active"><a data-toggle="tab" href="#profile-list"><b>{{ lang._('Profile List')
+    <li id="activeSubscribersTab" class="active"><a data-toggle="tab" href="#active-subscribers"><b>{{ lang._('Active subscribers') }}</b></a></li>
+    <li id="ProfileList"><a data-toggle="tab" href="#profile-list"><b>{{ lang._('Profile List')
         }}</b></a></li>
     <li id="userList"><a data-toggle="tab" href="#user-list"><b>{{ lang._('Subscriber List') }}</b></a></li>
     <li id="hnetTab"><a data-toggle="tab" href="#hnet"><b>{{ lang._('Hnet') }}</b></a></li>
@@ -36,6 +37,29 @@ POSSIBILITY OF SUCH DAMAGE.
 
 </ul>
 <div class="tab-content content-box">
+    <div id="active-subscribers" class="tab-pane fade in active">
+        <div style="padding:12px 15px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+            <label for="active-registration">{{ lang._('Show') }}</label>
+            <select id="active-registration" class="selectpicker" data-style="btn-primary" data-width="210px" data-container="body">
+                <option value="registered">{{ lang._('Registered devices') }}</option>
+                <option value="all">{{ lang._('All live UE contexts') }}</option>
+            </select>
+            <small id="active-subscriber-status" class="text-muted" role="status">{{ lang._('Loading live subscriber state…') }}</small>
+        </div>
+        <table id="grid-active-subscribers" class="table table-condensed table-hover table-striped">
+            <thead><tr>
+                <th data-column-id="imsi" data-order="asc" data-formatter="safe">{{ lang._('IMSI') }}</th>
+                <th data-column-id="registration" data-formatter="safe">{{ lang._('Registration') }}</th>
+                <th data-column-id="connection" data-formatter="safe">{{ lang._('Connection') }}</th>
+                <th data-column-id="radio" data-formatter="safe">{{ lang._('Node B ID') }}</th>
+                <th data-column-id="sessions" data-type="numeric" data-formatter="sessionCount">{{ lang._('Sessions') }}</th>
+                <th data-column-id="source" data-formatter="safe">{{ lang._('Source') }}</th>
+                <th data-column-id="networks" data-formatter="safe">{{ lang._('APN / DNN') }}</th>
+            </tr></thead><tbody></tbody>
+        </table>
+        <small class="text-muted" style="display:block;padding:0 15px 12px">{{ lang._('Live MME/AMF state, refreshed every 15 seconds while this tab is open. Registered devices can be connected or idle. This is not the provisioned subscriber list.') }}</small>
+    </div>
+
     <div class="col-md-8 __mt">
         <div id="file_uploaded" class="alert alert-dismissible alert-info" style="display: none" role="alert">
             {{ lang._('Successfully uploaded file.') }}<br>
@@ -143,7 +167,7 @@ POSSIBILITY OF SUCH DAMAGE.
             </tfoot>
         </table>
     </div>
-    <div id="profile-list" class="tab-pane fade in active">
+    <div id="profile-list" class="tab-pane fade in">
         <table id="grid-profile-list" class="table table-condensed table-hover table-striped table-responsive"
                data-editDialog="DialogProfile">
             <thead>
@@ -1086,3 +1110,5 @@ POSSIBILITY OF SUCH DAMAGE.
 {{ partial("layout_partials/base_dialog_processing") }}
 
 {{ partial("OPNsense/OPNCell/hnet_management") }}
+
+<script src="/js/opncell/active-subscribers.js?v=55"></script>

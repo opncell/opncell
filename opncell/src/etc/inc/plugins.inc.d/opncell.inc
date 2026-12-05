@@ -29,6 +29,35 @@
 
 use OPNsense\OPNCell\General;
 
+function opncell_devices(): array
+{
+    // The Assignments page paints named virtual devices green. Only publish
+    // epc0 here when its live flags and tunnel owner confirm a running UPF.
+    // Otherwise leave the existing platform down/missing indication intact.
+    $details = shell_safe('/sbin/ifconfig %s 2>/dev/null', 'epc0');
+    if (!preg_match('/^epc0:.*<([^>]+)>/m', $details, $flags) ||
+        !preg_match('/Opened by PID ([0-9]+)/', $details, $owner)) {
+        return [];
+    }
+    $flags = explode(',', $flags[1]);
+    if (!in_array('UP', $flags, true) || !in_array('RUNNING', $flags, true)) {
+        return [];
+    }
+    $command = trim(shell_safe('/bin/ps -p %s -o comm=', $owner[1]));
+    if (basename($command) !== 'open5gs-upfd') {
+        return [];
+    }
+    return [[
+        'type' => 'opncell_epc',
+        'typedescr' => gettext('UPF TUN interface'),
+        'pattern' => '^epc0$',
+        'configurable' => true,
+        'spoofmac' => false,
+        'volatile' => true,
+        'names' => ['epc0' => ['descr' => 'epc0']],
+    ]];
+}
+
 function fourG_enabled(): bool
 {
     $model = new General();

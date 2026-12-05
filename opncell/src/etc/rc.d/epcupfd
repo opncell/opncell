@@ -20,6 +20,14 @@ command_args="-D > /dev/null 2>&1"
 load_rc_config ${name}
 : "${epcupfd_enable:="NO"}"
 
+epcupfd_refresh_interfaces(){
+        # Refresh just the Assignments cache; never hold up boot/shutdown if
+        # configd is unavailable or slow. Keep service results independent.
+        if [ -S /var/run/configd.socket ]; then
+                /bin/timeout -k 1 5 /usr/local/sbin/configctl -f interface list assign-opts > /dev/null 2>&1 || :
+        fi
+}
+
 epcupfd_start(){
         echo "Starting open5gs-${service_name} daemon"
         mkdir -p /var/run/epc
@@ -40,6 +48,7 @@ epcupfd_start(){
            ifconfig tun0 name epc0 > /dev/null 2>&1
         fi
         /usr/local/bin/python3.12 /usr/local/opnsense/scripts/opncell/configure_epc_pool.py || return 1
+        epcupfd_refresh_interfaces
 }
 
 epcupfd_stop(){
@@ -57,6 +66,7 @@ epcupfd_stop(){
             fi
         done
         rm -f /var/run/epc/epcupfd.pid
+        epcupfd_refresh_interfaces
 }
 
 run_rc_command "$1"
